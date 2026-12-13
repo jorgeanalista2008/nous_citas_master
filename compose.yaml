@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: citassistema
+    volumes:
+      - citas-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d citassistema"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: .
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/citassistema
+      JWT_SECRET: local-development-jwt-secret
+      JWT_REFRESH_SECRET: local-development-refresh-secret
+      FRONTEND_URL: http://localhost:5173
+      CLOUDFLARE_TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c 'cd apps/backend && node -r ts-node/register/transpile-only -r tsconfig-paths/register src/database/migrate.ts && npm run start:dev'
+  frontend:
+    build: .
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:3000
+    depends_on:
+      - backend
+    command: npm run dev --workspace=apps/frontend -- --host 0.0.0.0
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  citas-db:

@@ -27,25 +27,29 @@ async function migrate() {
       join(process.cwd(), 'db/migrations'),
       join(process.cwd(), '../../db/migrations'),
     ];
-    const migrationsDir = possibleDirs.find((d) => {
+    const migrationDirs = [...new Set(possibleDirs)].filter((d) => {
       try {
         return readdirSync(d).some((f) => f.endsWith('.sql'));
       } catch {
         return false;
       }
-    }) || join(__dirname, 'migrations');
+    });
 
-    const files = readdirSync(migrationsDir)
-      .filter((f) => f.endsWith('.sql'))
-      .sort();
+    const files = migrationDirs.flatMap((dir) =>
+      readdirSync(dir).filter((file) => file.endsWith('.sql')).map((file) => ({ dir, file })),
+    ).sort((a, b) => a.file.localeCompare(b.file));
+    if (!files.length) throw new Error('No se encontraron migraciones SQL');
+    if (new Set(files.map(({ file }) => file)).size !== files.length) {
+      throw new Error('Hay nombres de migración duplicados');
+    }
 
-    for (const file of files) {
+    for (const { dir, file } of files) {
       if (appliedSet.has(file)) {
         console.log(`⏭️  Already applied: ${file}`);
         continue;
       }
 
-      const sql = readFileSync(join(migrationsDir, file), 'utf-8');
+      const sql = readFileSync(join(dir, file), 'utf-8');
       console.log(`🔄 Applying: ${file}`);
 
       const client = await pool.connect();

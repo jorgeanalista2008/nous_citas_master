@@ -340,6 +340,22 @@ El ciclo de desarrollo iterativo e incremental del proyecto sigue las 4 fases fu
 
 ## Inicio rápido
 
+### Entorno local con Docker
+
+Desde la raíz del proyecto ejecuta `docker compose up -d --build` y abre
+http://localhost:5173. La base de datos se conserva en un volumen de Docker y
+las migraciones se aplican al arrancar el backend. Para cargar los datos de
+demostración **solo en una base de datos nueva**, ejecuta:
+
+```bash
+docker compose exec -T -w /app/apps/backend backend node -r ts-node/register/transpile-only -r tsconfig-paths/register src/database/seed.ts
+```
+
+Para detener los servicios sin borrar los datos usa `docker compose down`.
+Después de modificar el código, ejecuta `docker compose up -d --build` para
+reconstruir las imágenes. Esta configuración es para desarrollo local; las
+credenciales y los servicios externos requieren configuración para producción.
+
 ### 1. Requisitos Previos
 
 - **Node.js:** Versión `>= 20.0.0`
