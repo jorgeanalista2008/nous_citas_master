@@ -1,0 +1,10 @@
+{
+  "name": "@citassistema/shared-types",
+  "version": "0.1.0-alpha",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "private": true
+}

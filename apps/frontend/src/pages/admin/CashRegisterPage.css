@@ -1,0 +1,488 @@
+/* =============================================================================
+   CashRegisterPage — Clean Financial & Arqueo UI (100% Responsive)
+   ============================================================================= */
+
+.cash-shell {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1rem 1rem 2.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  color: #0f172a;
+}
+
+@media (min-width: 768px) {
+  .cash-shell {
+    padding: 1.35rem 1.5rem 3rem;
+  }
+}
+
+.cash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cash-kicker {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #059669;
+  margin-bottom: 2px;
+}
+
+.cash-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cash-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.cash-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.36rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.cash-status-badge.open {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.cash-status-badge.closed {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.cash-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Buttons */
+.cash-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0.48rem 0.95rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 130ms ease;
+}
+
+.cash-btn.primary {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.cash-btn.primary:hover {
+  background: #0369a1;
+}
+
+.cash-btn.danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.cash-btn.danger:hover {
+  background: #b91c1c;
+}
+
+.cash-btn.ghost {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.cash-btn.ghost:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* Empty State */
+.cash-empty-card {
+  background: #ffffff;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 18px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cash-empty-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cash-empty-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+/* KPIs */
+.cash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .cash-kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+}
+
+.cash-kpi-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cash-kpi-card.highlight {
+  border-color: #c4b5fd;
+  background: linear-gradient(180deg, #ffffff 0%, #f5f3ff 100%);
+}
+
+.cash-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.cash-kpi-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cash-kpi-icon.emerald { background: #ecfdf5; color: #059669; }
+.cash-kpi-icon.sky { background: #e0f2fe; color: #0284c7; }
+.cash-kpi-icon.amber { background: #fef3c7; color: #d97706; }
+.cash-kpi-icon.violet { background: #f3e8ff; color: #7c3aed; }
+
+.cash-kpi-val {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cash-kpi-val.tone-income { color: #0284c7; }
+.cash-kpi-val.tone-expense { color: #dc2626; }
+
+.cash-kpi-card small {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* Diff Banner */
+.cash-diff-banner {
+  padding: 1rem 1.2rem;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cash-diff-banner.exact,
+.cash-diff-banner.surplus {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #065f46;
+}
+
+.cash-diff-banner.deficit {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.cash-diff-info {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.cash-diff-info strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.cash-diff-info span {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.88;
+}
+
+.cash-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+/* Forms */
+.cash-form-card {
+  background: #ffffff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 16px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cash-form-card.close-panel {
+  border-color: #fecaca;
+}
+
+.cash-form-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cash-helper {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+.cash-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+@media (min-width: 560px) {
+  .cash-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cash-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.8rem;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.84rem;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+.cash-live-diff {
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.cash-live-diff.exact,
+.cash-live-diff.surplus {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.cash-live-diff.deficit {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.cash-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+/* Movements Panel */
+.cash-panel {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.cash-panel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cash-filter-pills {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.cash-pill {
+  padding: 0.38rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cash-pill.active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.cash-search-box {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+}
+
+.cash-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  display: flex;
+}
+
+.cash-search-box input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 34px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  font-size: 0.82rem;
+  box-sizing: border-box;
+}
+
+.cash-no-data {
+  text-align: center;
+  padding: 2rem;
+  color: #64748b;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.cash-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.cash-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.83rem;
+}
+
+.cash-table thead tr {
+  background: #f8fafc;
+  border-bottom: 1.5px solid #e2e8f0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.cash-table th,
+.cash-table td {
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.cash-mov-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cash-mov-chip.income {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.cash-mov-chip.expense {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.cash-cell-desc {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.cash-amt {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cash-amt.income { color: #0284c7; }
+.cash-amt.expense { color: #dc2626; }
+
+.cash-time-chip {
+  font-family: monospace;
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  color: #475569;
+  font-weight: 700;
+}

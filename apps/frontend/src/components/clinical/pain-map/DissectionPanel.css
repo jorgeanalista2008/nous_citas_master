@@ -1,0 +1,492 @@
+/* apps/frontend/src/components/clinical/pain-map/DissectionPanel.css */
+
+.dissection-panels-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* 1. Header Banner Superior Izquierdo */
+.dissection-header-banner {
+  pointer-events: auto;
+  padding: 16px 22px;
+  background: linear-gradient(180deg, rgba(11, 15, 25, 0.95) 0%, rgba(11, 15, 25, 0.5) 75%, rgba(11, 15, 25, 0) 100%);
+  max-width: 550px;
+}
+
+.dissection-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dissection-title-wrap {
+  min-width: 0;
+}
+
+.dissection-main-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0;
+  line-height: 1.22;
+  letter-spacing: -0.3px;
+}
+
+.dissection-sub-title {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 4px 0 0 0;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.dissection-sub-title::after {
+  content: '';
+  display: block;
+  width: 50px;
+  height: 3px;
+  background: #2dd4bf;
+  border-radius: 2px;
+  margin-top: 8px;
+}
+
+/* Toggle botón de leyenda para mobile / tablet */
+.dissection-legend-mobile-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(30, 41, 59, 0.88);
+  border: 1px solid rgba(45, 212, 191, 0.4);
+  border-radius: 8px;
+  color: #2dd4bf;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  transition: all 0.15s ease;
+}
+
+.dissection-legend-mobile-toggle:hover {
+  background: rgba(45, 212, 191, 0.15);
+  border-color: #2dd4bf;
+}
+
+/* 2. Panel Lateral Derecho: Leyenda de Estructuras */
+.dissection-legend-sidebar {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 370px;
+  bottom: 96px;
+  height: auto;
+  max-height: calc(100% - 112px);
+  pointer-events: auto;
+  background: rgba(11, 15, 25, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 14px 14px 12px 14px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 15;
+}
+
+.legend-sidebar-header {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.legend-header-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.legend-main-heading {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.legend-close-mobile-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.legend-close-mobile-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Lista numerada de estructuras */
+.legend-items-scroll-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+  flex: 1;
+  max-height: calc(100vh - 210px);
+}
+
+.legend-items-scroll-list::-webkit-scrollbar {
+  width: 4px;
+}
+.legend-items-scroll-list::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 2px;
+}
+.legend-items-scroll-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+}
+.legend-items-scroll-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 212, 191, 0.45);
+}
+
+/* Tarjeta individual de estructura en la leyenda */
+.legend-structure-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+.legend-structure-card:hover,
+.legend-structure-card.hovered {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: #38bdf8;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.15);
+}
+
+.legend-structure-card.selected {
+  background: rgba(13, 148, 136, 0.26);
+  border-color: #2dd4bf;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.28);
+}
+
+.legend-structure-card.virtual {
+  border-style: dashed;
+}
+
+/* Número circular */
+.legend-num-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0b1329;
+  border: 1.5px solid #2dd4bf;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.legend-structure-card.selected .legend-num-badge {
+  background: #0f766e;
+  border-color: #ffffff;
+}
+
+.legend-content-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.legend-title-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.legend-structure-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend-layer-pill {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pill-superficial {
+  color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+}
+
+.pill-intermedio {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.pill-profundo {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.12);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.pill-estructura {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.legend-structure-desc {
+  font-size: 10.5px;
+  color: #94a3b8;
+  margin: 1px 0 0 0;
+  line-height: 1.35;
+}
+
+/* 3. Tarjeta de Capas (vista simplificada) */
+.legend-isometric-layers-box {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 2px;
+}
+
+.isometric-box-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2dd4bf;
+  margin: 0 0 6px 0;
+  letter-spacing: 0.2px;
+}
+
+.isometric-layers-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* 4. Tarjeta Inferior de la Pantalla */
+.dissection-bottom-card {
+  pointer-events: auto;
+  margin: 0 18px 14px 18px;
+  background: rgba(11, 15, 25, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 12px 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  z-index: 14;
+}
+
+.dissection-bottom-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.bottom-left-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 240px;
+}
+
+.bottom-code-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #2dd4bf;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.bottom-structure-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.bottom-center-zone-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  padding-left: 18px;
+  min-width: 260px;
+}
+
+.bottom-zone-label {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.zone-highlight {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.bottom-zone-side {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.bottom-actions-col {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-bottom-exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-bottom-exit:hover {
+  background: #334155;
+  border-color: #94a3b8;
+}
+
+.btn-bottom-eva {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  background: #0f766e;
+  border: 1px solid #14b8a6;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.4);
+  white-space: nowrap;
+}
+
+.btn-bottom-eva:hover {
+  background: #0d9488;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.5);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Responsive Design                                                         */
+/* ------------------------------------------------------------------------- */
+
+@media (max-width: 1080px) {
+  .dissection-legend-sidebar {
+    width: 320px;
+  }
+}
+
+@media (max-width: 980px) {
+  .dissection-header-banner {
+    max-width: 100%;
+    padding: 12px 16px;
+  }
+  .dissection-legend-mobile-toggle {
+    display: inline-flex;
+  }
+  .dissection-legend-sidebar {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: 70vh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: none;
+    transform: translateY(105%);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 35;
+    padding: 16px;
+  }
+  .dissection-legend-sidebar.mobile-open {
+    transform: translateY(0);
+  }
+  .legend-close-mobile-btn {
+    display: inline-flex;
+  }
+  .dissection-bottom-content {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .bottom-center-zone-col {
+    border-left: none;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .dissection-main-title {
+    font-size: 16px;
+  }
+  .dissection-sub-title {
+    font-size: 11px;
+  }
+  .dissection-bottom-card {
+    margin: 0 8px 8px 8px;
+    padding: 10px 14px;
+  }
+  .bottom-actions-col {
+    width: 100%;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .btn-bottom-exit,
+  .btn-bottom-eva {
+    width: 100%;
+    justify-content: center;
+  }
+}

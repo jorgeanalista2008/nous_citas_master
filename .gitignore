@@ -1,0 +1,86 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build Outputs & Bundles
+dist/
+build/
+out/
+.next/
+*.tsbuildinfo
+.vite/
+.turbo/
+.parcel-cache/
+
+# Compiled JS/d.ts inside packages (when building)
+packages/*/dist/
+packages/*/src/**/*.js
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.js.map
+
+# Environment & Secrets (Enterprise Defense — Nunca commitear claves reales)
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+**/*.env
+**/*.env.*
+*.local
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+id_rsa*
+secrets/
+credentials/
+!.env.example
+!**/.env.example
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+e2e-evidence/
+
+# Supabase
+supabase/.temp/
+
+# Logs & Diagnostics
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# Docker
+docker-compose.override.yml
+
+# TypeORM / node-pg-migrate / Source Maps
+*.js.map
+
+# Tooling & Agent metadata
+.codegraph/
+.atl/
