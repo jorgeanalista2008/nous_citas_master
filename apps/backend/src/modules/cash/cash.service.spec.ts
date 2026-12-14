@@ -34,6 +34,7 @@ describe('CashService', () => {
 
   beforeEach(async () => {
     db = { query: jest.fn(), transaction: jest.fn() };
+    db.transaction.mockImplementation(async (callback: (client: { query: jest.Mock }) => Promise<unknown>) => callback(db));
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -99,7 +100,6 @@ describe('CashService', () => {
     it('should calculate difference correctly (positive surplus)', async () => {
       db.query
         .mockResolvedValueOnce({ rows: [openRegisterRow()] }) // findRegisterOrThrow
-        .mockResolvedValueOnce({ rows: [{ type: 'sale', total: '50.00' }] }) // movements aggregate
         .mockResolvedValueOnce({ rows: [openRegisterRow({ status: 'closed', closing_amount: '165.00', difference: '15.00' })] }); // UPDATE
 
       const result = await service.closeCashRegister(
@@ -117,7 +117,6 @@ describe('CashService', () => {
     it('should calculate difference correctly (negative deficit)', async () => {
       db.query
         .mockResolvedValueOnce({ rows: [openRegisterRow()] })
-        .mockResolvedValueOnce({ rows: [] }) // no movements
         .mockResolvedValueOnce({ rows: [openRegisterRow({ status: 'closed', closing_amount: '80.00', difference: '-20.00' })] });
 
       const result = await service.closeCashRegister(
@@ -128,6 +127,15 @@ describe('CashService', () => {
       );
 
       expect(result.difference).toBe(-20);
+    });
+
+    it('treats refunds as expenses and positive adjustments as income when closing', async () => {
+      db.query
+        .mockResolvedValueOnce({ rows: [openRegisterRow()] })
+        .mockResolvedValueOnce({ rows: [openRegisterRow({ status: 'closed', closing_amount: '135.00', difference: '0.00' })] });
+      await service.closeCashRegister(CLINIC_ID, REGISTER_ID, { closingAmount: 135 }, USER_ID);
+      expect(db.query.mock.calls[1][0]).toContain("type IN ('sale', 'adjustment')");
+      expect(db.query.mock.calls[1][0]).toContain('ELSE -amount');
     });
   });
 
@@ -209,6 +217,16 @@ describe('CashService', () => {
       expect(result!.totalIncome).toBe(75);
       expect(result!.totalExpense).toBe(25);
       expect(result!.balance).toBe(150); // 100 opening + 75 income - 25 expense
+    });
+
+    it('reports refunds as expenses and adjustments as income', async () => {
+      db.query.mockResolvedValueOnce({ rows: [openRegisterRow()] }).mockResolvedValueOnce({ rows: [
+        { type: 'sale', amount: '50.00' },
+        { type: 'return', amount: '20.00' },
+        { type: 'adjustment', amount: '5.00' },
+      ] });
+      const result = await service.getTodaySummary(CLINIC_ID);
+      expect(result).toMatchObject({ totalIncome: 55, totalExpense: 20, balance: 135 });
     });
   });
 });

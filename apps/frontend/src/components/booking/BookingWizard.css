@@ -7,10 +7,7 @@
   min-height: 100vh;
   width: 100%;
   background-color: #f8fafc;
-  background-image:
-    radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.08) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.08) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.05) 0px, transparent 60%);
+  background-image: none;
   color: #0f172a;
   padding: 0.5rem 0.75rem 1rem;
   font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
@@ -33,7 +30,7 @@
 /* Wizard Header & Progress Bar */
 .wizard-topbar {
   padding: 1rem 1.5rem 0.85rem;
-  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+  background: #f0fdfa;
   border-bottom: 1.5px solid #f1f5f9;
 }
 
@@ -81,7 +78,7 @@
 
 .wizard-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #0284c7 0%, #0d9488 100%);
+  background: #0284c7;
   border-radius: 9999px;
   transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -420,7 +417,7 @@
 
 /* Selected Time Banner */
 .selected-time-banner {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: #0284c7;
   color: #ffffff;
   padding: 0.85rem 1.25rem;
   border-radius: 14px;
@@ -936,7 +933,7 @@
   gap: 0.5rem;
   padding: 0.75rem 1.75rem;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 60%, #4338ca 100%);
+  background: #0284c7;
   color: #ffffff;
   border: none;
   font-size: 0.88rem;
@@ -947,7 +944,7 @@
 }
 
 .btn-wizard-next:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0369a1 0%, #075985 60%, #3730a3 100%);
+  background: #0369a1;
   transform: translateY(-2px);
   box-shadow: 0 8px 20px -2px rgba(2, 132, 199, 0.55);
 }
@@ -1085,3 +1082,56 @@
 .wizard-shell--wide .wizard-content {
   padding: 1rem 1.5rem;
 }
+/* Clinical workspace: clear boundaries and compact controls. */
+.wizard-page-container { background: #f8fafc; padding: 20px; }
+.wizard-shell { max-width: 1440px; margin: 0 auto; border: 1px solid #dce4e9; border-radius: 8px; box-shadow: none; }
+.wizard-content { padding: 24px; }
+.wizard-content--with-summary { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.wizard-content--with-summary > :first-child { min-width: 0; }
+.wizard-content--with-summary .apx-checkout__layout { grid-template-columns: minmax(0, 1fr); }
+.wizard-content--with-summary :is(.apx-checkout__sidebar, .apx-checkout__mobile-summary-toggle) { display: none; }
+.wizard-page-container :is(button, input, select, textarea):focus-visible { outline: 2px solid #18596a; outline-offset: 2px; }
+.wizard-page-container :is(.apx-service, .apx-month, .apx-daypanel, .apx-weekcard, .apx-summary, .apx-appointment, .apx-review-block, .apx-checkout__summary-card, .selectable-card) { border-radius: 8px; box-shadow: none; }
+.wizard-page-container :is(.apx-service:hover, .selectable-card:hover) { box-shadow: none; transform: none; }
+.wizard-page-container :is(.apx-header__logo, .apx-stepper__item.is-active .apx-stepper__marker, .apx-nav__next, .btn-wizard-next) { background: #18596a; box-shadow: none; }
+.wizard-page-container :is(.apx-nav__next, .btn-wizard-next) { border-radius: 7px; }
+.wizard-page-container :is(.apx-slot, .apx-time-pill, .apx-day, .apx-stepper__marker, .apx-header__step-chip) { font-variant-numeric: tabular-nums; }
+.wizard-page-container .apx-slot.is-available, .wizard-page-container .apx-time-pill:not(.is-disabled):not(.is-selected) { background: #fff; color: #164e5e; border: 1px solid #99bbc3; }
+.wizard-page-container .apx-slot.is-selected, .wizard-page-container .apx-time-pill.is-selected { background: #18596a; color: #fff; border-color: #18596a; box-shadow: none; }
+.wizard-page-container .apx-slot.is-selected :is(.apx-slot__state, .apx-slot__duration) { color: #fff; }
+.wizard-page-container :is(.apx-slot.is-busy, .apx-slot.is-unavailable, .apx-time-pill.is-disabled) { background: #f1f5f9; color: #64748b; border-color: #dce4e9; opacity: 1; }
+@media (max-width: 900px) {
+  .wizard-page-container { padding: 0; }
+  .wizard-shell { border: 0; border-radius: 0; }
+  .wizard-content { padding: 16px; }
+  .wizard-content--with-summary { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Catalog choices are compact, scannable rows. */
+.wizard-page-container :is(.apx-grid, .apx-service-grid) { grid-template-columns: 1fr; gap: 8px; }
+.wizard-page-container :is(.apx-card, .apx-service) { border: 1px solid #dce4e9; border-radius: 8px; box-shadow: none; }
+.wizard-page-container :is(.apx-card:hover, .apx-service:hover) { transform: none; border-color: #8eafb8; box-shadow: none; }
+.wizard-page-container :is(.apx-card.is-selected, .apx-service.is-selected) { border-color: #18596a; background: #f2f8f9; box-shadow: none; }
+.wizard-page-container :is(.apx-card__media, .apx-service__media, .apx-card__location) { display: none; }
+.wizard-page-container .apx-card__content { padding: 14px 16px; }
+.wizard-page-container .apx-card__footer { padding: 8px 16px; border-top: 1px solid #edf1f3; }
+.wizard-page-container .apx-service__content { padding: 14px 16px 4px; }
+.wizard-page-container .apx-service__footer { padding: 8px 16px 14px; }
+.wizard-page-container :is(.apx-selection-block, .apx-search__input) { border-radius: 8px; box-shadow: none; }
+.wizard-page-container .apx-selection-block--expanded { border-color: #b8d1d6; }
+@media (max-width: 600px) {
+  .wizard-page-container .apx-step__title { font-size: 22px; line-height: 1.25; }
+  .wizard-page-container .apx-step__desc { font-size: 14px; }
+  .wizard-page-container .apx-selection-block__header-btn { padding: 12px; }
+  .wizard-page-container .apx-selection-block__body { padding: 12px; }
+  .wizard-page-container .apx-selection-block__sub { display: none; }
+}
+
+/* Colores y estados compartidos con la portada clínica. */
+.wizard-page-container { --apx-primary: #0e7c6b; --apx-primary-dark: #096154; --apx-accent: #0e7c6b; --apx-accent-strong: #096154; --apx-accent-soft: #e6f4f1; --apx-accent-border: #b7dbd3; }
+.wizard-page-container :is(.apx-header__logo, .apx-stepper__item.is-active .apx-stepper__marker, .apx-nav__next, .btn-wizard-next) { background: #0e7c6b; }
+.wizard-page-container :is(.apx-nav__next, .btn-wizard-next):hover:not(:disabled) { background: #096154; }
+.wizard-page-container :is(button, input, select, textarea):focus-visible { outline-color: #0e7c6b; }
+.wizard-page-container .apx-slot.is-available, .wizard-page-container .apx-time-pill:not(.is-disabled):not(.is-selected) { background: #fff; color: #096154; border-color: #b7d3cc; }
+.wizard-page-container .apx-slot.is-selected, .wizard-page-container .apx-time-pill.is-selected { background: #0e7c6b; color: #fff; border-color: #0e7c6b; }
+.wizard-page-container :is(.apx-slot.is-busy, .apx-slot.is-unavailable, .apx-time-pill.is-disabled) { background: #f1f5f9; color: #64748b; border-color: #dce4e9; }

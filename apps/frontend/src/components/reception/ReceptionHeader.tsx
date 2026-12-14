@@ -25,7 +25,7 @@ export const ReceptionHeader: React.FC<ReceptionHeaderProps> = ({
     <header className="rd-header">
       <div className="rd-header-title-wrap">
         <span className="rd-kicker">Recepción · {todayLabel}</span>
-        <h1>Mostrador de Atención al Paciente</h1>
+        <h1>Agenda de recepción</h1>
       </div>
 
       <div className="rd-header-actions">

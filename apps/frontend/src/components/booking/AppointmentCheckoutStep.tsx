@@ -43,6 +43,7 @@ export interface AppointmentCheckoutStepProps {
   onEditBooking?: () => void;
   onTimerExpired?: () => void;
   initialSecondsRemaining?: number;
+  showReservationTimer?: boolean;
 }
 
 const DEFAULT_CARD_VALUES: CardPaymentFormValues = {
@@ -98,6 +99,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
   onEditBooking,
   onTimerExpired,
   initialSecondsRemaining = 582, // 09:42 min
+  showReservationTimer = false,
 }) => {
   // Local state fallbacks if uncontrolled
   const [internalSubMethod, setInternalSubMethod] = useState<OnlinePaymentMethodId>('CARD');
@@ -111,6 +113,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
   const [secondsRemaining, setSecondsRemaining] = useState(initialSecondsRemaining);
 
   useEffect(() => {
+    if (!showReservationTimer) return;
     if (secondsRemaining <= 0) {
       onTimerExpired?.();
       return;
@@ -126,7 +129,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [secondsRemaining, onTimerExpired]);
+  }, [secondsRemaining, onTimerExpired, showReservationTimer]);
 
   const formatTimer = (totalSecs: number) => {
     const mins = Math.floor(totalSecs / 60);
@@ -165,7 +168,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
   };
 
   const isOnline = paymentMethod === 'TARJETA';
-  const currencySymbol = currency === 'USD' ? '$' : 'S/';
+  const currencySymbol = currency === 'USD' ? '$' : currency === 'PEN' ? 'S/' : currency;
   const formattedPrice = `${currencySymbol} ${price.toFixed(2)}`;
 
   return (
@@ -194,7 +197,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
               <button
                 type="button"
                 className={`apx-payment-mode-btn ${isOnline ? 'apx-payment-mode-btn--active' : ''}`}
-                onClick={() => onSelectPaymentMethod('TARJETA')}
+                disabled
                 aria-checked={isOnline}
                 role="radio"
               >
@@ -205,8 +208,8 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
                   </svg>
                 </div>
                 <div className="apx-payment-mode-btn__text">
-                  <strong>Pago Online Inmediato</strong>
-                  <span>Tarjeta, Yape, Plin o Transferencia</span>
+                  <strong>Pago en línea no disponible</strong>
+                  <span>Por ahora puedes pagar en recepción</span>
                 </div>
               </button>
 
@@ -233,7 +236,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
           )}
 
           {/* Reservation Retention Timer Banner */}
-          <div
+          {showReservationTimer && <div
             className={`apx-checkout__timer ${secondsRemaining === 0 ? 'apx-checkout__timer--expired' : ''}`}
             role="timer"
             aria-live="polite"
@@ -256,7 +259,7 @@ export const AppointmentCheckoutStep: React.FC<AppointmentCheckoutStepProps> = (
                   : 'Por favor regresa al calendario para seleccionar un nuevo horario.'}
               </span>
             </div>
-          </div>
+          </div>}
 
           {/* Mobile Summary Toggle Button */}
           <button

@@ -1,73 +1,41 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ClinicBranding } from '../../context/ClinicBrandingContext';
+import type { MedicalService } from '@citassistema/shared-types';
 import { AiChatWidget } from './AiChatWidget';
 
-describe('AiChatWidget', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+const branding = { name: 'Centro Prueba', phone: '+58 412 123 4567', address: 'Calle Central' } as ClinicBranding;
+const service = { id: 's1', name: 'Consulta general', currency: 'USD', price: 25, isActive: true } as MedicalService;
+
+describe('asistente de la página pública', () => {
+  it('usa el número configurado y no muestra WhatsApp sin contacto', () => {
+    const { rerender } = render(<AiChatWidget branding={branding} />);
+    expect(screen.getByRole('link', { name: 'Contactar por WhatsApp' })).toHaveAttribute('href', 'https://wa.me/584121234567');
+    rerender(<AiChatWidget branding={null} />);
+    expect(screen.queryByRole('link', { name: 'Contactar por WhatsApp' })).not.toBeInTheDocument();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
+  it('muestra los servicios y precios reales que recibe del catálogo', () => {
+    render(<AiChatWidget branding={branding} services={[service]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente virtual' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver servicios' }));
+    expect(screen.getByText(/Consulta general: USD 25.00/)).toBeInTheDocument();
+    expect(screen.queryByText(/S\/ 80.00/)).not.toBeInTheDocument();
   });
 
-  it('should render the floating AI assistant button', () => {
-    render(<AiChatWidget />);
-    expect(screen.getByText('Asistente IA')).toBeTruthy();
+  it('permite agendar sin inventar una especialidad', () => {
+    const startBooking = vi.fn();
+    render(<AiChatWidget branding={branding} onStartBooking={startBooking} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente virtual' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar cita' }));
+    expect(startBooking).toHaveBeenCalledWith();
   });
 
-  it('should open chat window when clicking the floating button', () => {
-    render(<AiChatWidget />);
-    const fabBtn = document.getElementById('btn-open-ai-chat');
-    expect(fabBtn).toBeTruthy();
-    fireEvent.click(fabBtn!);
-
-    expect(screen.getByText('Asistente Médico IA')).toBeTruthy();
-    expect(screen.getByText(/¡Hola! Soy el asistente virtual/i)).toBeTruthy();
-  });
-
-  it('should enforce medical containment guardrail when user asks about symptoms/pain', () => {
-    render(<AiChatWidget />);
-    fireEvent.click(document.getElementById('btn-open-ai-chat')!);
-
-    const input = document.getElementById('ai-chat-input') as HTMLInputElement;
-    fireEvent.change(input, { target: { value: 'Me duele mucho la espalda baja' } });
-    fireEvent.submit(document.querySelector('.ai-input-form')!);
-
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-
-    expect(screen.getByText(/no puedo emitir diagnósticos clínicos ni recetar medicamentos/)).toBeTruthy();
-    expect(screen.getByText(/Agendar Evaluación en Fisioterapia/)).toBeTruthy();
-  });
-
-  it('should provide pricing orientation when asking for service costs', () => {
-    render(<AiChatWidget />);
-    fireEvent.click(document.getElementById('btn-open-ai-chat')!);
-
-    const input = document.getElementById('ai-chat-input') as HTMLInputElement;
-    fireEvent.change(input, { target: { value: '¿Cuál es el precio de una consulta?' } });
-    fireEvent.submit(document.querySelector('.ai-input-form')!);
-
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-
-    expect(screen.getByText(/Terapia Manual Ortopédica/)).toBeTruthy();
-    expect(screen.getByText(/S\/ 80.00/)).toBeTruthy();
-  });
-
-  it('should call onStartBooking callback when clicking an appointment action button', () => {
-    const handleBooking = vi.fn();
-    render(<AiChatWidget onStartBooking={handleBooking} />);
-    fireEvent.click(document.getElementById('btn-open-ai-chat')!);
-
-    const bookBtn = screen.getByText('Reservar una Cita');
-    expect(bookBtn).toBeTruthy();
-    fireEvent.click(bookBtn);
-
-    expect(handleBooking).toHaveBeenCalledWith('spec-fisioterapia', undefined);
+  it('no proporciona diagnósticos ante una consulta de síntomas', () => {
+    render(<AiChatWidget branding={branding} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente virtual' }));
+    fireEvent.change(screen.getByLabelText('Escribe tu consulta'), { target: { value: 'Tengo dolor de espalda' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar consulta' }));
+    expect(screen.getByText(/No puedo emitir diagnósticos/)).toBeInTheDocument();
   });
 });

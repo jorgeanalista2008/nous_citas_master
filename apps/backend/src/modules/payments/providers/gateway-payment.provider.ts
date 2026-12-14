@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { IPaymentProvider, PaymentProviderResult } from '../interfaces/payment-provider.interface';
 import { CreatePaymentPayload } from '@citassistema/shared-types';
@@ -9,23 +9,9 @@ export class GatewayPaymentProvider implements IPaymentProvider {
 
   async processPayment(
     _clinicId: string,
-    payload: CreatePaymentPayload,
+    _payload: CreatePaymentPayload,
   ): Promise<PaymentProviderResult> {
-    const extId = `GW-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-
-    return {
-      success: true,
-      externalTransactionId: extId,
-      status: 'completed',
-      receiptUrl: `https://citassistema.pe/receipts/${extId}.pdf`,
-      rawResponse: {
-        authorizationCode: 'AUTH-' + Math.floor(100000 + Math.random() * 900000),
-        amount: payload.amount,
-        currency: payload.currency || 'PEN',
-        gateway: 'mock-gateway',
-        timestamp: new Date().toISOString(),
-      },
-    };
+    throw new ServiceUnavailableException('El pago en línea no está disponible. Paga en recepción.');
   }
 
   verifyWebhookSignature(

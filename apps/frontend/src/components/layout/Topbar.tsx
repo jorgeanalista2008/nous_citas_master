@@ -5,6 +5,7 @@ import { IconSearch } from '../ui/Icons';
 import { useTheme } from '../../context/ThemeContext';
 import { AccessibilityFontScaler } from './AccessibilityFontScaler';
 import { soundEffects } from '../../utils/soundEffects';
+import { CurrencySelector } from '../common/CurrencySelector';
 
 interface TopbarProps {
   currentView: string;
@@ -357,6 +358,7 @@ export const Topbar: React.FC<TopbarProps> = ({
 
         {/* Right: Scope Indicator, Font Scaler, Dark Mode Toggle & User Profile Dropdown */}
         <div className="topbar-right">
+          <CurrencySelector />
           {/* Accessibility Font Scaler */}
           <div className="hidden sm:flex">
             <AccessibilityFontScaler />

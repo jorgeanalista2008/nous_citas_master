@@ -27,6 +27,7 @@ type AppView =
   | 'communications'
   | 'telegram-bot'
   | 'clinical-knowledge'
+  | 'clinic-settings'
   | 'patient-portal';
 
 // Lazy-loaded heavy pages and dashboards for optimized bundle splitting
@@ -38,6 +39,7 @@ const InventoryPage = lazy(() => import('./pages/admin/InventoryPage').then((m) 
 const CommunicationsPage = lazy(() => import('./pages/admin/CommunicationsPage').then((m) => ({ default: m.CommunicationsPage })));
 const TelegramBotPage = lazy(() => import('./pages/admin/TelegramBotPage').then((m) => ({ default: m.TelegramBotPage })));
 const ClinicalKnowledgeAdminPage = lazy(() => import('./pages/admin/ClinicalKnowledgeAdminPage').then((m) => ({ default: m.ClinicalKnowledgeAdminPage })));
+const ClinicSettingsPage = lazy(() => import('./pages/settings/ClinicSettingsPage').then((m) => ({ default: m.ClinicSettingsPage })));
 const ReceptionBookingPage = lazy(() => import('./pages/admin/ReceptionBookingPage').then((m) => ({ default: m.ReceptionBookingPage })));
 const PatientPortal = lazy(() => import('./pages/patient/PatientPortal').then((m) => ({ default: m.PatientPortal })));
 const SuperAdminDashboard = lazy(() => import('./pages/dashboards/SuperAdminDashboard').then((m) => ({ default: m.SuperAdminDashboard })));
@@ -48,14 +50,14 @@ const PatientDashboard = lazy(() => import('./pages/dashboards/PatientDashboard'
 
 const ROLE_ALLOWED_VIEWS: Record<AppRole, AppView[]> = {
   SUPER_ADMIN: ['landing', 'booking', 'login', 'dashboard', 'superadmin-users', 'superadmin-finance', 'superadmin-audit'],
-  ADMIN_CLINIC: ['landing', 'booking', 'login', 'dashboard', 'reception-booking', 'cash-register', 'inventory', 'communications', 'telegram-bot', 'clinical-knowledge'],
+  ADMIN_CLINIC: ['landing', 'booking', 'login', 'dashboard', 'reception-booking', 'cash-register', 'inventory', 'communications', 'telegram-bot', 'clinical-knowledge', 'clinic-settings'],
   PROFESIONAL: ['landing', 'booking', 'login', 'dashboard', 'clinical-consultation', 'doctor-schedule'],
   RECEPCION: ['landing', 'booking', 'login', 'dashboard', 'reception-booking', 'cash-register'],
   PACIENTE: ['landing', 'booking', 'login', 'patient-portal', 'dashboard'],
 };
 
 export const App: React.FC = () => {
-  const { user, activeRole: contextRole, switchRole, logout, isAuthenticated } = useAuth();
+  const { user, activeRole: contextRole, switchRole, logout, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [localRole, setLocalRole] = useState<AppRole>((contextRole as AppRole) || 'ADMIN_CLINIC');
   const activeRole: AppRole = ((contextRole as AppRole) || localRole) as AppRole;
 
@@ -89,6 +91,7 @@ export const App: React.FC = () => {
         'communications',
         'telegram-bot',
         'clinical-knowledge',
+        'clinic-settings',
         'patient-portal',
       ];
       if (candidate && validViews.includes(candidate as AppView)) {
@@ -114,6 +117,7 @@ export const App: React.FC = () => {
       } else {
         window.history.pushState({}, '', url.toString());
       }
+      window.dispatchEvent(new Event('app:navigate'));
     }
   }, []);
 
@@ -136,6 +140,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const publicViews: AppView[] = ['landing', 'booking', 'manage-booking', 'login'];
     if (publicViews.includes(currentView)) return;
+    if (isAuthLoading) return;
 
     if (!isAuthenticated && !user) {
       // Si intenta acceder a vista privada sin estar autenticado, redirigir a login
@@ -153,7 +158,7 @@ export const App: React.FC = () => {
       const fallbackView: AppView = activeRole === 'PACIENTE' ? 'patient-portal' : 'dashboard';
       setCurrentView(fallbackView, true);
     }
-  }, [currentView, activeRole, isAuthenticated, user, supervisedClinic, setCurrentView]);
+  }, [currentView, activeRole, isAuthenticated, isAuthLoading, user, supervisedClinic, setCurrentView]);
 
   const [bookingPreselect, setBookingPreselect] = useState<{
     specialtyId?: string;
@@ -307,9 +312,7 @@ export const App: React.FC = () => {
         return (
           <PatientDashboard
             patientName={resolvedPatientName}
-            onBookAppointment={() => {
-              /* El modal rápido QuickBookingModal gestiona la reserva en línea sin salir del portal */
-            }}
+            onBookAppointment={() => handleStartBooking()}
             onLogout={handleNavigateToLogin}
           />
         );
@@ -348,6 +351,7 @@ export const App: React.FC = () => {
       clinical_consultation: 'clinical-consultation',
       'telegram-bot': 'telegram-bot',
       telegram_admin: 'telegram-bot',
+      'clinic-settings': 'clinic-settings',
       'superadmin-users': 'superadmin-users',
       'superadmin-finance': 'superadmin-finance',
       'superadmin-audit': 'superadmin-audit',
@@ -367,6 +371,12 @@ export const App: React.FC = () => {
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // No montar vistas privadas mientras se recupera o verifica la sesión.
+  if (!['landing', 'booking', 'manage-booking', 'login'].includes(currentView) &&
+      (isAuthLoading || !isAuthenticated || !user)) {
+    return <div role="status" style={{ padding: '2rem' }}>Verificando sesión…</div>;
+  }
 
   // If viewing public landing page or public booking flow, render full screen with mobile nav support
   if (currentView === 'landing') {
@@ -532,6 +542,7 @@ export const App: React.FC = () => {
           {currentView === 'clinical-knowledge' && (
             <ClinicalKnowledgeAdminPage onBack={() => setCurrentView('dashboard')} />
           )}
+          {currentView === 'clinic-settings' && <ClinicSettingsPage />}
           {currentView === 'patient-portal' && (
             <PatientPortal
               onLogout={handleNavigateToLogin}

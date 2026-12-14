@@ -152,50 +152,32 @@ export class CashService {
     dto: CloseCashRegisterDto,
     userId: string,
   ): Promise<CashRegister> {
-    const register = await this.findRegisterOrThrow(clinicId, registerId);
-
-    if (!canTransitionCashRegister(register.status, 'closed')) {
-      throw new BadRequestException('La caja ya está cerrada.');
-    }
-
-    // Calculate expected balance: opening + incomes - expenses
-    const { rows: movRows } = await this.db.query<{ type: string; total: string }>(
-      `SELECT type, SUM(amount) AS total
-       FROM cash_movements
-       WHERE cash_session_id = $1
-       GROUP BY type`,
-      [registerId],
-    );
-
-    let totalIncome = 0;
-    let totalExpense = 0;
-    for (const row of movRows) {
-      const amount = parseFloat(row.total);
-      if (row.type === 'sale' || row.type === 'return') {
-        totalIncome += amount;
-      } else {
-        totalExpense += amount;
+    return this.db.transaction(async (client) => {
+      const { rows: existing } = await client.query<CashRegisterDbRow>(
+        'SELECT * FROM cash_registers WHERE id = $1 AND clinic_id = $2 FOR UPDATE', [registerId, clinicId],
+      );
+      if (!existing.length) throw new NotFoundException('Caja no encontrada');
+      if (!canTransitionCashRegister(existing[0].status as CashRegister['status'], 'closed')) {
+        throw new BadRequestException('La caja ya está cerrada.');
       }
-    }
-
-    const expectedBalance = register.openingAmount + totalIncome - totalExpense;
-    const difference = dto.closingAmount - expectedBalance;
-
-    const { rows } = await this.db.query<CashRegisterDbRow>(
+      const { rows } = await client.query<CashRegisterDbRow>(
       `UPDATE cash_registers
        SET status = 'closed',
            closing_amount = $3,
-           difference = $4,
+           difference = $3::numeric - (opening_amount + COALESCE((
+             SELECT SUM(CASE WHEN type IN ('sale', 'adjustment') THEN amount ELSE -amount END)
+             FROM cash_movements WHERE cash_session_id = $1 AND clinic_id = $2
+           ), 0)),
            closed_at = NOW(),
-           closed_by = $5,
-           notes = COALESCE($6, notes),
+           closed_by = $4,
+           notes = COALESCE($5, notes),
            updated_at = NOW()
        WHERE id = $1 AND clinic_id = $2
        RETURNING *`,
-      [registerId, clinicId, dto.closingAmount, difference, userId, dto.notes ?? null],
+      [registerId, clinicId, dto.closingAmount, userId, dto.notes ?? null],
     );
-
-    return this.mapRegisterRow(rows[0]);
+      return this.mapRegisterRow(rows[0]);
+    });
   }
 
   // =========================================================================
@@ -208,15 +190,15 @@ export class CashService {
     dto: CreateCashMovementDto,
     userId: string,
   ): Promise<CashMovement> {
-    const register = await this.findRegisterOrThrow(clinicId, registerId);
-
-    if (register.status !== 'open') {
-      throw new BadRequestException(
-        'No se puede registrar movimientos en una caja cerrada.',
+    return this.db.transaction(async (client) => {
+      const { rows: registers } = await client.query<CashRegisterDbRow>(
+        'SELECT * FROM cash_registers WHERE id = $1 AND clinic_id = $2 FOR UPDATE', [registerId, clinicId],
       );
-    }
-
-    const { rows } = await this.db.query<CashMovementDbRow>(
+      if (!registers.length) throw new NotFoundException('Caja no encontrada');
+      if (registers[0].status !== 'open') {
+        throw new BadRequestException('No se puede registrar movimientos en una caja cerrada.');
+      }
+      const { rows } = await client.query<CashMovementDbRow>(
       `INSERT INTO cash_movements (
          clinic_id, cash_register_id, cash_session_id,
          payment_id, type, amount, description, reference, created_by
@@ -234,7 +216,8 @@ export class CashService {
       ],
     );
 
-    return this.mapMovementRow(rows[0]);
+      return this.mapMovementRow(rows[0]);
+    });
   }
 
   // =========================================================================
@@ -276,7 +259,7 @@ export class CashService {
     let totalIncome = 0;
     let totalExpense = 0;
     for (const m of movements) {
-      if (m.type === 'sale' || m.type === 'return') {
+      if (m.type === 'sale' || m.type === 'adjustment') {
         totalIncome += m.amount;
       } else {
         totalExpense += m.amount;
@@ -332,20 +315,4 @@ export class CashService {
     return rows.map((r) => this.mapRegisterRow(r));
   }
 
-  // =========================================================================
-  // Helper
-  // =========================================================================
-
-  private async findRegisterOrThrow(clinicId: string, registerId: string): Promise<CashRegister> {
-    const { rows } = await this.db.query<CashRegisterDbRow>(
-      `SELECT * FROM cash_registers WHERE id = $1 AND clinic_id = $2`,
-      [registerId, clinicId],
-    );
-
-    if (rows.length === 0) {
-      throw new NotFoundException('Caja no encontrada');
-    }
-
-    return this.mapRegisterRow(rows[0]);
-  }
 }

@@ -21,6 +21,7 @@ import { EmailsModule } from './modules/emails/emails.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { AiAssistantModule } from './modules/ai/ai.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { ClinicSettingsModule } from './modules/clinic-settings/clinic-settings.module';
 import { TenantMiddleware } from './common/middleware/tenant.middleware';
 
 @Module({
@@ -66,6 +67,7 @@ import { TenantMiddleware } from './common/middleware/tenant.middleware';
     TelegramModule,
     AiAssistantModule,
     AdminModule,
+    ClinicSettingsModule,
   ],
   providers: [
     {

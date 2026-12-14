@@ -47,6 +47,8 @@ export interface Appointment {
   professionalName?: string;
   serviceId: string;
   serviceName?: string;
+  quotedServicePrice?: number;
+  quotedServiceCurrency?: string;
   appointmentDate: string; // 'YYYY-MM-DD'
   startTime: string;       // 'HH:MM:SS' or 'HH:MM'
   endTime: string;

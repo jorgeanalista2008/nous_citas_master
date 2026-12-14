@@ -3,6 +3,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AppointmentCheckoutStep } from './AppointmentCheckoutStep';
 
 describe('AppointmentCheckoutStep (Step 5)', () => {
+  it('does not allow selecting unavailable online payment', () => {
+    const select = vi.fn();
+    render(<AppointmentCheckoutStep paymentMethod="CLINICA" onSelectPaymentMethod={select} />);
+    const online = screen.getByRole('radio', { name: /Pago en línea no disponible/i });
+    expect(online).toBeDisabled();
+    fireEvent.click(online);
+    expect(select).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/Número de tarjeta/i)).not.toBeInTheDocument();
+  });
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -15,6 +24,7 @@ describe('AppointmentCheckoutStep (Step 5)', () => {
     render(
       <AppointmentCheckoutStep
         paymentMethod="TARJETA"
+        showReservationTimer
         price={150}
         currency="PEN"
         specialtyName="Traumatología y Ortopedia"
@@ -131,6 +141,7 @@ describe('AppointmentCheckoutStep (Step 5)', () => {
     render(
       <AppointmentCheckoutStep
         paymentMethod="TARJETA"
+        showReservationTimer
         initialSecondsRemaining={2}
         onTimerExpired={onTimerExpired}
       />,

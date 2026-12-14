@@ -1,15 +1,17 @@
 import React from 'react';
 import { IconCalendar, IconCash, IconChart, IconAlert } from '../ui/Icons';
-import { formatPen } from './useClinicAdminDashboard';
 
 interface DirectorKpiGridProps {
   metrics: {
     totalRevenueToday: number;
+    cashState: 'loading' | 'unavailable' | 'none' | 'open' | 'closed';
+    cashMovementCount: number | null;
     occupancyRate: number;
     totalBooked: number;
+    appointmentsAvailable: boolean;
     totalCapacity: number;
     activeRooms: number;
-    criticalStockAlerts: number;
+    criticalStockAlerts: number | null;
   };
   onNavigate: (view: string) => void;
   onOpenSchedule: () => void;
@@ -30,9 +32,9 @@ export const DirectorKpiGrid: React.FC<DirectorKpiGridProps> = ({
             <IconCash className="w-4 h-4" />
           </span>
         </div>
-        <strong className="cad-kpi-value">{formatPen(metrics.totalRevenueToday)}</strong>
+        <strong className="cad-kpi-value">{metrics.cashState === 'loading' ? 'Cargando…' : metrics.cashState === 'none' ? 'Sin caja hoy' : metrics.cashState === 'unavailable' ? 'No disponible' : metrics.cashMovementCount === 0 ? 'Sin movimientos' : `${metrics.cashMovementCount} movimientos`}</strong>
         <div className="cad-kpi-foot">
-          <span className="tone-green">● Turno abierto</span>
+          <span>{metrics.cashState === 'open' || metrics.cashState === 'closed' ? `Caja ${metrics.cashState === 'open' ? 'abierta' : 'cerrada'}${metrics.cashMovementCount ? ' · importes sin moneda' : ''}` : metrics.cashState === 'none' ? 'No hay turno registrado' : 'Consulta el estado de caja'}</span>
           <button type="button" className="cad-link" onClick={() => onNavigate('cash-register')}>
             Arqueo →
           </button>
@@ -47,10 +49,9 @@ export const DirectorKpiGrid: React.FC<DirectorKpiGridProps> = ({
             <IconChart className="w-4 h-4" />
           </span>
         </div>
-        <strong className="cad-kpi-value">{metrics.occupancyRate}%</strong>
+        <strong className="cad-kpi-value">No disponible</strong>
         <div className="cad-kpi-foot">
-          <span>{metrics.activeRooms} consultorios activos</span>
-          <span className="tone-teal">Alta demanda</span>
+          <span>Capacidad no disponible</span>
         </div>
       </article>
 
@@ -63,10 +64,10 @@ export const DirectorKpiGrid: React.FC<DirectorKpiGridProps> = ({
           </span>
         </div>
         <strong className="cad-kpi-value">
-          {metrics.totalBooked} / {metrics.totalCapacity}
+          {metrics.appointmentsAvailable ? metrics.totalBooked : 'No disponible'}
         </strong>
         <div className="cad-kpi-foot">
-          <span>Turnos cubiertos</span>
+          <span>Citas consultadas</span>
           <button type="button" className="cad-link" onClick={onOpenSchedule}>
             Supervisar →
           </button>
@@ -82,10 +83,10 @@ export const DirectorKpiGrid: React.FC<DirectorKpiGridProps> = ({
           </span>
         </div>
         <strong className="cad-kpi-value tone-amber-text">
-          {metrics.criticalStockAlerts} alertas
+          {metrics.criticalStockAlerts == null ? 'No disponible' : `${metrics.criticalStockAlerts} alertas`}
         </strong>
         <div className="cad-kpi-foot">
-          <span>Gel y agujas</span>
+          <span>Consultar inventario</span>
           <button type="button" className="cad-link" onClick={() => onNavigate('inventory')}>
             Kardex →
           </button>

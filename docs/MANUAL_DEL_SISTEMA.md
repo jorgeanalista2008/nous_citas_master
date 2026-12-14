@@ -1,6 +1,6 @@
 # Manual del sistema — CitasSistema
 
-**Alcance:** análisis del repositorio instalado localmente, revisión del código y esquema aplicado hasta la migración 018. Fecha de referencia: 12 de diciembre de 2026. Este manual describe capacidades encontradas en el código; no certifica que todos los flujos se hayan probado de extremo a extremo. La verificación realizada durante la instalación cubrió respuesta HTTP de la interfaz y `/api/health`, conexión a PostgreSQL y carga de datos semilla.
+**Alcance:** análisis del repositorio instalado localmente, revisión del código y esquema aplicado hasta la migración 018. Actualizado el 13 de diciembre de 2026 para reflejar el bloqueo de pagos en línea y el cambio de autenticación. Este manual describe capacidades encontradas en el código; no certifica que todos los flujos se hayan probado de extremo a extremo.
 
 **Documentos relacionados:** [manual de usuarios](MANUAL_DE_USUARIOS.md), [diccionario de datos](DICCIONARIO_DE_DATOS.md) y [análisis de mejoras](ANALISIS_Y_PLAN_DE_MEJORA.md).
 
@@ -82,9 +82,8 @@ Cada endpoint puede imponer restricciones adicionales. La documentación antigua
 ## 5. Seguridad e integraciones: estado y precauciones
 
 - Hay JWT, cookie HttpOnly de renovación, hash bcrypt, guardias y validación de pertenencia a paciente en determinadas rutas. El aislamiento por clínica debe auditarse por operación; la presencia de `clinic_id` o un guardia no prueba cobertura completa.
-- En `LoginPage.tsx` existe un `catch` que construye una sesión de demostración en el cliente bajo ciertos errores. La API puede seguir rechazando el token ficticio, pero la interfaz puede aparentar acceso. Retirar o aislar explícitamente antes de producción.
-- En `PaymentsService.processWebhook` la firma se comprueba solo si llegan secreto y firma; el controlador obtiene el secreto de una cabecera. Esto requiere rediseño y pruebas antes de aceptar webhooks de terceros; no es evidencia de pagos seguros en producción.
-- `GatewayPaymentProvider` devuelve una transacción aprobada y un comprobante simulados (`mock-gateway`); no conecta con una pasarela bancaria real. Un estado de pago completado en este proveedor no acredita un cobro.
+- El ingreso ya no genera una sesión ficticia cuando falla la respuesta; requiere un usuario y token del servidor.
+- Los pagos en línea y sus webhooks se rechazan temporalmente. La anterior pasarela simulada se ha desactivado; integrar un proveedor real requiere autenticación de webhooks con secretos del servidor y pruebas de conciliación.
 - Las credenciales locales de prueba, el secreto de desarrollo y la cuenta PostgreSQL del Compose no son aptos para datos reales. El despliegue actual solo publica el frontend en loopback.
 - Correo, identificaciones, almacenamiento, IA, Telegram y Turnstile dependen de credenciales, red y configuración externa. La instalación actual no demuestra esas integraciones.
 - Las variables de entorno de referencia están en `.env.example`; la configuración Docker actual declara valores de desarrollo en `compose.yaml`. No guardar secretos reales en Git.

@@ -22,9 +22,9 @@
   /* Primary: Azul Clínico Tecnológico */
   --primary-50: #f0f9ff;
   --primary-100: #e0f2fe;
-  --primary-500: #0ea5e9;
-  --primary-600: #0284c7;
-  --primary-700: #0369a1;
+  --primary-500: #0e7c6b;
+  --primary-600: #0e7c6b;
+  --primary-700: #096154;
 
   /* Secondary: Turquesa / Menta Clínico */
   --secondary-50: #f0fdfa;
@@ -45,11 +45,11 @@
   --status-confirmed-border: #bae6fd;
 
   /* Marca Blanca / Dynamic White-Label Brand Tokens */
-  --brand-primary: #0284c7;
-  --brand-primary-dark: #0369a1;
-  --brand-primary-light: #38bdf8;
-  --brand-soft-bg: rgba(2, 132, 199, 0.08);
-  --brand-border: rgba(2, 132, 199, 0.22);
+  --brand-primary: #0e7c6b;
+  --brand-primary-dark: #096154;
+  --brand-primary-light: #54a998;
+  --brand-soft-bg: #e6f4f1;
+  --brand-border: #b7dbd3;
   --brand-contrast-text: #ffffff;
 
   --status-attended-bg: #f0fdf4;
@@ -69,14 +69,14 @@
   --status-rescheduled-border: #e9d5ff;
 
   /* Radii */
-  --radius-button: 11px;
-  --radius-input: 11px;
-  --radius-card: 16px;
-  --radius-modal: 20px;
+  --radius-button: 8px;
+  --radius-input: 8px;
+  --radius-card: 8px;
+  --radius-modal: 10px;
 
   /* Shadows (Sutiles y difusas) */
-  --shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
-  --shadow-card-hover: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --shadow-card: none;
+  --shadow-card-hover: none;
   --shadow-modal: 0 20px 35px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
 
   /* Fonts */
@@ -101,6 +101,7 @@ body {
   line-height: 1.5;
   color: var(--text-body);
   background-color: var(--bg-app);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -134,7 +135,7 @@ button, input, select, textarea {
 .card-clinical:hover {
   border-color: #cbd5e1;
   box-shadow: var(--shadow-card-hover);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .badge-status {

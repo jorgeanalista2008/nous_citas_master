@@ -352,8 +352,10 @@ docker compose exec -T -w /app/apps/backend backend node -r ts-node/register/tra
 ```
 
 Para detener los servicios sin borrar los datos usa `docker compose down`.
-Después de modificar el código, ejecuta `docker compose up -d --build` para
-reconstruir las imágenes. Esta configuración es para desarrollo local; las
+Los cambios en `apps/frontend/src` y `apps/frontend/public` se reflejan en el
+servidor de desarrollo. Después de cambiar código o migraciones del backend,
+ejecuta `docker compose restart backend`. Los cambios de dependencias requieren
+`docker compose up -d --build`. Esta configuración es para desarrollo local; las
 credenciales y los servicios externos requieren configuración para producción.
 
 ### 1. Requisitos Previos

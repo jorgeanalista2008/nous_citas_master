@@ -22,7 +22,7 @@ Las cuentas de los datos semilla son:
 | Recepción | `recepcion@clinica.pe` | `Password123!` |
 | Paciente | `paciente@clinica.pe` | `Password123!` |
 
-Estas cuentas son para probar en local; no introducir información real. Los botones de demostración pueden rellenar credenciales. La interfaz dispone de una ruta de sesión de demostración ante ciertas excepciones; una pantalla mostrada no confirma que las acciones estén autenticadas en la API. Consultar el plan de mejora antes de utilizar el sistema con terceros.
+Estas cuentas son para probar en local; no introducir información real. Los botones de demostración pueden rellenar credenciales, pero el acceso requiere una respuesta válida del servidor. Consultar el plan de mejora antes de utilizar el sistema con terceros.
 
 ### Si no puedes entrar
 
@@ -44,7 +44,7 @@ El escritorio presenta un menú lateral por rol; en móvil aparecen controles de
 5. Revisa el resumen y las políticas/consentimientos que aparezcan.
 6. Escoge la modalidad de pago disponible y confirma. Comprueba la pantalla final y conserva los datos de la reserva.
 
-Si un horario ya no está disponible, elige otro. La comprobación de identidad externa, la protección antibot y el envío de correo requieren configuración y pruebas adicionales. El proveedor de tarjeta incluido es una simulación: una aprobación mostrada por él no representa un cobro real.
+Si un horario ya no está disponible, elige otro. La comprobación de identidad externa, la protección antibot y el envío de correo requieren configuración y pruebas adicionales. El pago en línea está deshabilitado; la opción disponible es pagar en recepción.
 
 ### Confirmar, cancelar o reprogramar desde un enlace
 
@@ -156,4 +156,4 @@ Consulta las vistas correspondientes y filtra cuando existan controles. La infor
 | Un botón devuelve error o no aparecen datos | Actualiza la vista, verifica el rol y avisa al administrador; no repitas pagos sin verificar su estado. |
 | No llegan mensajes | Revisa proveedor, credenciales, destinatario y registro de envíos. |
 | Una función de voz no responde | Verifica permisos del navegador, configuración del proveedor y conectividad; registra la atención manualmente. |
-| El navegador muestra una sesión pero las operaciones fallan | Cierra sesión y verifica la API; existe una ruta de demostración en el cliente que puede mostrar una sesión ficticia ante ciertas excepciones. |
+| La sesión o las operaciones fallan | Cierra sesión y verifica que la API esté disponible y que tu cuenta tenga permisos para la operación. |

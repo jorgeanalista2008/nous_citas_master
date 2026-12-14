@@ -1,10 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { ManualPaymentProvider } from './providers/manual-payment.provider';
 import { GatewayPaymentProvider } from './providers/gateway-payment.provider';
 import { DatabaseService } from '../../database/database.service';
-import * as crypto from 'crypto';
 
 describe('PaymentsService (Idempotency & Webhooks Tests)', () => {
   let service: PaymentsService;
@@ -104,69 +103,22 @@ describe('PaymentsService (Idempotency & Webhooks Tests)', () => {
     });
   });
 
-  describe('processWebhook() & HMAC Signature Verification', () => {
-    const secret = 'super-secret-webhook-key';
-    const payload = { paymentId: mockPaymentId, status: 'completed' };
-    const validSignature = crypto
-      .createHmac('sha256', secret)
-      .update(JSON.stringify(payload))
-      .digest('hex');
-
-    it('should process webhook when HMAC-SHA256 signature is valid', async () => {
-      // 1. Event idempotency check: not processed
-      db.query.mockResolvedValueOnce({ rows: [] });
-      // 2. Insert event
-      db.query.mockResolvedValueOnce({ rows: [] });
-      // 3. Update payment status
-      db.query.mockResolvedValueOnce({ rows: [] });
-
-      const result = await service.processWebhook(
-        'gateway',
-        {
-          eventId: 'evt-1001',
-          eventType: 'payment.completed',
-          payload,
-          signature: validSignature,
-        },
-        secret,
-      );
-
-      expect(result.status).toBe('success');
+  describe('pagos en línea y webhooks deshabilitados', () => {
+    it('rechaza un pago con tarjeta sin registrar una transacción', async () => {
+      await expect(service.create(mockClinicId, {
+        patientId: mockPatientId,
+        amount: 120,
+        method: 'credit_card',
+      })).rejects.toThrow(ServiceUnavailableException);
+      expect(db.transaction).not.toHaveBeenCalled();
     });
 
-    it('should throw UnauthorizedException when HMAC signature is invalid or tampered', async () => {
-      await expect(
-        service.processWebhook(
-          'gateway',
-          {
-            eventId: 'evt-1002',
-            eventType: 'payment.completed',
-            payload,
-            signature: 'invalid-tampered-signature-hex',
-          },
-          secret,
-        ),
-      ).rejects.toThrow(UnauthorizedException);
-    });
-
-    it('should return already_processed when duplicate webhook event is received', async () => {
-      // 1. Event idempotency check: already processed
-      db.query.mockResolvedValueOnce({
-        rows: [{ id: 'evt-rec-1', is_processed: true }],
-      });
-
-      const result = await service.processWebhook(
-        'gateway',
-        {
-          eventId: 'evt-1001',
-          eventType: 'payment.completed',
-          payload,
-          signature: validSignature,
-        },
-        secret,
-      );
-
-      expect(result.status).toBe('already_processed');
+    it.each([undefined, 'firma-falsa'])('rechaza webhooks con firma %s sin modificar pagos', async (signature) => {
+      await expect(service.processWebhook('gateway', {
+        eventId: 'evt-1', eventType: 'payment.completed',
+        payload: { paymentId: mockPaymentId, status: 'completed' }, signature,
+      })).rejects.toThrow(ServiceUnavailableException);
+      expect(db.query).not.toHaveBeenCalled();
       expect(db.transaction).not.toHaveBeenCalled();
     });
   });

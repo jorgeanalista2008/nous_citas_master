@@ -28,7 +28,7 @@ export class PaymentsController {
   ) { }
 
   @Post()
-  @Roles(UserRole.ADMIN_CLINIC, UserRole.RECEPCION, UserRole.PACIENTE)
+  @Roles(UserRole.ADMIN_CLINIC, UserRole.RECEPCION)
   @HttpCode(HttpStatus.CREATED)
   async create(
     @CurrentTenant() clinicId: string,
@@ -69,7 +69,6 @@ export class PaymentsController {
     @Param('provider') provider: string,
     @Body() dto: ProcessWebhookDto,
     @Headers('x-webhook-signature') signature?: string,
-    @Headers('x-webhook-secret') secret?: string,
   ): Promise<{ status: string; message: string }> {
     return this.paymentsService.processWebhook(
       provider,
@@ -77,7 +76,6 @@ export class PaymentsController {
         ...dto,
         signature: signature || dto.signature,
       },
-      secret,
     );
   }
 }

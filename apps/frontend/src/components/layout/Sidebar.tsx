@@ -108,6 +108,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               label: 'Conocimiento Médico IA',
               icon: <IconStethoscope className="w-4 h-4" />,
             },
+            {
+              id: 'clinic-settings',
+              label: 'Configuración de la clínica',
+              icon: <MaterialIcon name="settings" size={16} />,
+            },
           ],
         };
 

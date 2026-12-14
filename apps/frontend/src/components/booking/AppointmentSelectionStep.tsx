@@ -32,6 +32,8 @@ export interface AppointmentSelectionStepProps {
   onSelectSpecialty: (specialty: Specialty) => void;
   onSelectService: (service: MedicalService) => void;
   onSelectProfessional: (professionalId: string) => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
 export const AppointmentSelectionStep: React.FC<AppointmentSelectionStepProps> = ({
@@ -44,6 +46,8 @@ export const AppointmentSelectionStep: React.FC<AppointmentSelectionStepProps> =
   onSelectSpecialty,
   onSelectService,
   onSelectProfessional,
+  isLoading,
+  error,
 }) => {
   const [specialtyQuery, setSpecialtyQuery] = useState('');
   const [serviceFilter, setServiceFilter] = useState<ServiceFilterOption>('all');
@@ -133,7 +137,7 @@ export const AppointmentSelectionStep: React.FC<AppointmentSelectionStepProps> =
             1. Especialidad, Servicio y Profesional
           </h2>
           <p className="apx-step__desc">
-            Elige la especialidad médica, el tratamiento o consulta y el especialista. Las secciones se minimizan automáticamente para mayor comodidad.
+            Selecciona la especialidad, el servicio y el profesional.
           </p>
         </div>
       </div>
@@ -198,6 +202,8 @@ export const AppointmentSelectionStep: React.FC<AppointmentSelectionStepProps> =
             />
 
             <SpecialtyGrid
+              isLoading={isLoading}
+              error={error}
               cards={visibleSpecialtyCards}
               selectedSpecialtyId={selectedSpecialtyId}
               onSelect={(id) => {
@@ -245,7 +251,7 @@ export const AppointmentSelectionStep: React.FC<AppointmentSelectionStepProps> =
                   <p className="apx-selection-block__sub">Elige el tratamiento o consulta requerida</p>
                 ) : selectedService ? (
                   <span className="apx-selection-summary-text">
-                    {selectedService.name} · S/ {selectedService.price.toFixed(2)}
+                    {selectedService.name} · {selectedService.currency} {selectedService.price.toFixed(2)}
                   </span>
                 ) : (
                   <span className="apx-selection-summary-text apx-selection-summary-text--pending">
@@ -260,7 +266,7 @@ export const AppointmentSelectionStep: React.FC<AppointmentSelectionStepProps> =
                 <span className="apx-selection-summary-badge">
                   <IconCheck size={13} className="apx-selection-summary-check" />
                   <span className="apx-selection-summary-label">
-                    {selectedService.name} · S/ {selectedService.price.toFixed(2)} ({selectedService.durationMinutes} min)
+                    {selectedService.name} · {selectedService.currency} {selectedService.price.toFixed(2)} ({selectedService.durationMinutes} min)
                   </span>
                 </span>
               )}

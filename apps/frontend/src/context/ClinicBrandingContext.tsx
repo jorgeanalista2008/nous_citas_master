@@ -9,6 +9,8 @@ export interface ClinicBranding {
   phone?: string;
   email?: string;
   address?: string;
+  latitude?: number;
+  longitude?: number;
   city: string;
   logoUrl?: string;
   specialtyPreset: string;
@@ -85,7 +87,7 @@ export const ClinicBrandingProvider: React.FC<{ children: React.ReactNode }> = (
     setIsLoading(true);
     setError(null);
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      const apiUrl = import.meta.env.VITE_API_URL || '/api';
       const res = await fetch(`${apiUrl}/public/clinic-branding?slug=${encodeURIComponent(slug)}`);
 
       if (!res.ok) {

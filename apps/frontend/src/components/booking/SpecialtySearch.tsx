@@ -11,13 +11,6 @@ export interface SpecialtySearchProps {
   resultCount: number;
 }
 
-const FREQUENT_SEARCH_CHIPS = [
-  { label: 'Dolor de espalda', query: 'Traumatología' },
-  { label: 'Nutrición deportiva', query: 'Nutrición' },
-  { label: 'Rehabilitación muscular', query: 'Fisioterapia' },
-  { label: 'Terapia de mano', query: 'Terapia' },
-];
-
 /** Filter box for the specialty grid (name, treatment or alias) with quick-filter chips. */
 export const SpecialtySearch: React.FC<SpecialtySearchProps> = ({
   value = '',
@@ -54,21 +47,5 @@ export const SpecialtySearch: React.FC<SpecialtySearchProps> = ({
       </span>
     </div>
 
-    {/* Quick Filter Symptom Chips inspired by Stitch Design */}
-    <div className="apx-search-chips" aria-label="Búsquedas frecuentes">
-      <span className="apx-search-chips__label">Búsquedas Frecuentes:</span>
-      <div className="apx-search-chips__list">
-        {FREQUENT_SEARCH_CHIPS.map((chip) => (
-          <button
-            key={chip.label}
-            type="button"
-            className={`apx-search-chip ${value.toLowerCase() === chip.query.toLowerCase() ? 'is-active' : ''}`}
-            onClick={() => onChange(chip.query)}
-          >
-            {chip.label}
-          </button>
-        ))}
-      </div>
-    </div>
   </div>
 );

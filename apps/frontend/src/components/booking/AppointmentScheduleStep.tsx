@@ -37,6 +37,7 @@ export interface AppointmentScheduleStepProps {
   professional: ProfessionalCardModel | null;
   /** Professional id sent to the availability API (undefined = any). */
   professionalId?: string;
+  clinicId?: string;
   location?: string;
   selectedDate: string;
   selectedTime: string;
@@ -57,6 +58,7 @@ export const AppointmentScheduleStep: React.FC<AppointmentScheduleStepProps> = (
   service,
   professional,
   professionalId,
+  clinicId,
   location = 'Sede San Isidro',
   selectedDate,
   selectedTime,
@@ -81,8 +83,9 @@ export const AppointmentScheduleStep: React.FC<AppointmentScheduleStepProps> = (
       durationMinutes: service.durationMinutes,
       professionalId,
       serviceId: service.serviceId,
+      clinicId,
     }),
-    [service.durationMinutes, service.serviceId, professionalId],
+    [service.durationMinutes, service.serviceId, professionalId, clinicId],
   );
 
   // Weekly availability for the agenda.
@@ -226,10 +229,10 @@ export const AppointmentScheduleStep: React.FC<AppointmentScheduleStepProps> = (
       <div className="apx-step__top">
         <div className="apx-step__intro">
           <h2 className="apx-step__title" id="apx-step-title">
-            4. Elige el día y horario de tu cita
+            2. Elige fecha y hora
           </h2>
           <p className="apx-step__desc">
-            Selecciona una fecha disponible y luego el horario que mejor se adapte a ti.
+            Selecciona una fecha y un horario disponible.
           </p>
         </div>
       </div>
@@ -337,6 +340,7 @@ export const AppointmentScheduleStep: React.FC<AppointmentScheduleStepProps> = (
                             type="button"
                             disabled={!isBookable}
                             aria-pressed={isSelected}
+                            aria-label={`${formatTime12(slot.startTime)}, ${isSelected ? 'seleccionado' : isBookable ? 'disponible' : 'no disponible'}`}
                             className={`apx-time-pill ${isSelected ? 'is-selected' : ''} ${!isBookable ? 'is-disabled' : ''}`}
                             onClick={() => handleSelectTime(slot)}
                             title={

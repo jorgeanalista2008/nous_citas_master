@@ -2,7 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -200,56 +200,11 @@ export class PaymentsService {
   }
 
   async processWebhook(
-    providerName: string,
-    dto: ProcessWebhookDto,
-    webhookSecret?: string,
+    _providerName: string,
+    _dto: ProcessWebhookDto,
   ): Promise<{ status: string; message: string }> {
-    const provider = this.providers.get(providerName);
-    if (!provider) {
-      throw new NotFoundException(`Proveedor de pago ${providerName} no soportado.`);
-    }
-
-    // 1. Signature Verification
-    if (webhookSecret && dto.signature) {
-      const isValid = provider.verifyWebhookSignature(dto.payload, dto.signature, webhookSecret);
-      if (!isValid) {
-        throw new UnauthorizedException('Firma criptográfica de webhook inválida.');
-      }
-    }
-
-    // 2. Webhook Event Idempotency Check
-    const { rows: existingEvent } = await this.db.query<{ id: string; is_processed: boolean }>(
-      `SELECT id, is_processed FROM webhook_events WHERE provider = $1 AND event_id = $2`,
-      [providerName, dto.eventId],
-    );
-
-    if (existingEvent.length > 0 && existingEvent[0].is_processed) {
-      return { status: 'already_processed', message: 'Evento de webhook ya procesado previamente.' };
-    }
-
-    // 3. Process event & record event log
-    await this.db.transaction(async (client) => {
-      // Record or update webhook event
-      await client.query(
-        `INSERT INTO webhook_events (provider, event_id, event_type, payload, signature, is_processed, processed_at)
-         VALUES ($1, $2, $3, $4, $5, true, NOW())
-         ON CONFLICT (provider, event_id) DO UPDATE 
-         SET is_processed = true, processed_at = NOW()`,
-        [providerName, dto.eventId, dto.eventType, JSON.stringify(dto.payload), dto.signature || null],
-      );
-
-      // If payload has payment reference, update payment status
-      const paymentId = (dto.payload['paymentId'] || dto.payload['payment_id']) as string | undefined;
-      const newStatus = (dto.payload['status'] as PaymentStatus) || 'completed';
-
-      if (paymentId) {
-        await client.query(
-          `UPDATE payments SET status = $1, updated_at = NOW() WHERE id = $2 AND deleted_at IS NULL`,
-          [newStatus, paymentId],
-        );
-      }
-    });
-
-    return { status: 'success', message: 'Webhook procesado exitosamente.' };
+    // No real payment provider is configured. Do not trust client-supplied secrets
+    // or mutate payment state until provider-specific webhook verification exists.
+    throw new ServiceUnavailableException('Los webhooks de pago no están disponibles.');
   }
 }

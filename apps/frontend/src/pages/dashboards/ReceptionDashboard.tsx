@@ -89,7 +89,8 @@ export const ReceptionDashboard: React.FC<ReceptionDashboardProps> = ({
             </span>
             <input
               type="text"
-              placeholder="Escribe DNI o Apellidos para buscar..."
+              aria-label="Buscar por paciente, documento, profesional o servicio"
+              placeholder="Buscar paciente, documento o profesional"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />

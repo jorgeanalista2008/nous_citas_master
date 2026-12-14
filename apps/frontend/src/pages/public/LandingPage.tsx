@@ -1,820 +1,245 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Specialty, MedicalService, Professional } from '@citassistema/shared-types';
-import { MOCK_FAQS } from '../../data/mockData';
 import { fetchSpecialties, fetchServices, fetchProfessionals } from '../../services/api';
-import { Header } from '../../components/public/Header';
-import { Footer } from '../../components/public/Footer';
-import { AiChatWidget } from '../../components/ai/AiChatWidget';
+import { ClinicBranding, useClinicBranding } from '../../context/ClinicBrandingContext';
 import { MaterialIcon } from '../../components/ui/MaterialIcon';
-import { useClinicBranding } from '../../context/ClinicBrandingContext';
+import { CurrencySelector } from '../../components/common/CurrencySelector';
+import { useCurrency } from '../../context/CurrencyContext';
+import { AiChatWidget } from '../../components/ai/AiChatWidget';
 import './LandingPage.css';
+
+const LineIcon: React.FC<{ name: 'calendar' | 'clock' | 'people' | 'check' | 'location' | 'phone' | 'mail' | 'service' }> = ({ name }) => {
+  const paths: Record<typeof name, React.ReactNode> = {
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    people: <><circle cx="12" cy="8" r="3" /><path d="M5 20v-1a7 7 0 0 1 14 0v1" /></>,
+    check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+    location: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
+    phone: <path d="M5 4h3l2 4-2 2a14 14 0 0 0 6 6l2-2 4 2v3c0 1-1 2-2 2C10 20 4 14 3 6c0-1 1-2 2-2Z" />,
+    mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
+    service: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M9 5V3h6v2m-3 4v8m-4-4h8" /></>,
+  };
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+};
 
 interface LandingPageProps {
   onStartBooking: (specialtyId?: string, serviceId?: string) => void;
   onNavigateLogin: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({
-  onStartBooking,
-  onNavigateLogin,
-}) => {
-  const { branding, theme, isSuspended } = useClinicBranding();
-  const [specialtiesList, setSpecialtiesList] = useState<Specialty[]>([]);
-  const [servicesList, setServicesList] = useState<MedicalService[]>([]);
-  const [professionalsList, setProfessionalsList] = useState<Professional[]>([]);
-  const [activeSpecialtyFilter, setActiveSpecialtyFilter] = useState<string>('ALL');
-  const [serviceSearchTerm, setServiceSearchTerm] = useState<string>('');
-  const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(0);
-  const [heroSelectedSpecialty, setHeroSelectedSpecialty] = useState<string>('');
-  const [heroSelectedService, setHeroSelectedService] = useState<string>('');
+export const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onNavigateLogin }) => {
+  const { format, config, selected } = useCurrency();
+  const { branding: tenantBranding, tenantSlug, isSuspended: tenantSuspended } = useClinicBranding();
+  const [defaultBranding, setDefaultBranding] = useState<ClinicBranding | null>(null);
+  const branding = tenantSlug ? tenantBranding : defaultBranding;
+  const isSuspended = tenantSlug ? tenantSuspended : Boolean(branding && !branding.isActive);
+  const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [services, setServices] = useState<MedicalService[]>([]);
+  const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [specialtyId, setSpecialtyId] = useState('');
+  const [serviceId, setServiceId] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState(false);
+  const decorationRef = useRef<HTMLDivElement>(null);
+  const bookingAvailable = !isSuspended && branding?.enableSelfBooking !== false;
+  const clinicName = branding?.name || 'VitalSalud';
+  const mapQuery = branding?.latitude != null && branding?.longitude != null ? `${branding.latitude},${branding.longitude}` : branding?.address;
 
-  // Fetch live database records from backend on mount
   useEffect(() => {
-    let isMounted = true;
-    Promise.all([fetchSpecialties(), fetchServices(), fetchProfessionals()])
-      .then(([specs, servs, profs]) => {
-        if (isMounted) {
-          if (specs && specs.length > 0) setSpecialtiesList(specs);
-          if (servs && servs.length > 0) setServicesList(servs);
-          if (profs && profs.length > 0) setProfessionalsList(profs);
-        }
+    if (tenantSlug) return;
+    const controller = new AbortController();
+    fetch('/api/public/clinic-branding?slug=clinica-demo', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data: ClinicBranding | null) => { if (!controller.signal.aborted) setDefaultBranding(data); })
+      .catch(() => { if (!controller.signal.aborted) setDefaultBranding(null); });
+    return () => controller.abort();
+  }, [tenantSlug]);
+
+  useEffect(() => {
+    if (tenantSlug && !tenantBranding?.id) return;
+    let active = true;
+    const clinicId = tenantSlug ? tenantBranding?.id : undefined;
+    Promise.all([fetchSpecialties(clinicId), fetchServices(undefined, clinicId), fetchProfessionals(clinicId)])
+      .then(([specialtyData, serviceData, professionalData]) => {
+        if (!active) return;
+        setSpecialties(specialtyData || []);
+        setServices(serviceData || []);
+        setProfessionals(professionalData || []);
       })
-      .catch((err) => console.warn('Could not sync with live backend DB:', err));
+      .catch(() => { if (active) setCatalogError(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [tenantSlug, tenantBranding?.id]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Filtered services for the catalog
-  const filteredServices = useMemo(() => {
-    return servicesList.filter((serv) => {
-      const matchesSpecialty =
-        activeSpecialtyFilter === 'ALL' || serv.specialtyId === activeSpecialtyFilter;
-      const matchesSearch =
-        serviceSearchTerm.trim() === '' ||
-        serv.name.toLowerCase().includes(serviceSearchTerm.toLowerCase()) ||
-        (serv.description &&
-          serv.description.toLowerCase().includes(serviceSearchTerm.toLowerCase())) ||
-        (serv.specialtyName &&
-          serv.specialtyName.toLowerCase().includes(serviceSearchTerm.toLowerCase()));
-      return matchesSpecialty && matchesSearch;
-    });
-  }, [servicesList, activeSpecialtyFilter, serviceSearchTerm]);
-
-  // Services available for Hero quick booking based on selected specialty
-  const heroAvailableServices = useMemo(() => {
-    if (!heroSelectedSpecialty) return servicesList;
-    return servicesList.filter((s) => s.specialtyId === heroSelectedSpecialty);
-  }, [servicesList, heroSelectedSpecialty]);
-
-  const handleHeroQuickSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    onStartBooking(
-      heroSelectedSpecialty || undefined,
-      heroSelectedService || undefined
+  const availableServices = useMemo(
+    () => services.filter((service) => !specialtyId || service.specialtyId === specialtyId),
+    [services, specialtyId],
+  );
+  const visibleServices = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return services.filter((service) =>
+      (!filter || service.specialtyId === filter) &&
+      (!term || `${service.name} ${service.description || ''}`.toLocaleLowerCase().includes(term)),
     );
-  };
-
-  const cleanWhatsAppNumber = (branding?.whatsappNumber || branding?.phone || '+51 987 654 321').replace(/[^\d+]/g, '').replace('+', '');
-  const whatsappUrl = `https://wa.me/${cleanWhatsAppNumber}?text=${encodeURIComponent(
-    `Hola ${branding?.name || 'VitalSalud'}, deseo solicitar información y agendar una cita médica.`,
-  )}`;
+  }, [services, filter, search]);
 
   return (
-    <div className="landing-container">
-      {/* Suspension Alert if Clinic is disabled */}
-      {isSuspended && (
-        <div
-          style={{
-            background: '#fef2f2',
-            borderBottom: '2px solid #ef4444',
-            padding: '0.85rem 1.5rem',
-            textAlign: 'center',
-            color: '#991b1b',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.75rem',
-            zIndex: 1000,
-            position: 'relative',
-          }}
-        >
-          <MaterialIcon name="warning" size={20} color="#dc2626" />
-          <span>
-            El servicio de reservas online de esta sede se encuentra temporalmente en pausa por mantenimiento administrativo.
-          </span>
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              padding: '0.35rem 0.85rem',
-              background: '#dc2626',
-              color: '#ffffff',
-              borderRadius: '6px',
-              textDecoration: 'none',
-              fontSize: '0.8rem',
-              fontWeight: 800,
-            }}
-          >
-            Contactar por WhatsApp
+    <div className="clinic-home">
+      <header className="clinic-home__header">
+        <div className="clinic-home__nav-wrap">
+          <a href="#inicio" className="clinic-home__brand" aria-label={`${clinicName}, inicio`}>
+            {branding?.logoUrl ? <img src={branding.logoUrl} alt="" /> : <span className="clinic-home__brand-mark" aria-hidden="true">✳</span>}
+            <span><strong>{clinicName}</strong><small>Atención y citas</small></span>
           </a>
-        </div>
-      )}
-
-      {/* Global Navigation Header */}
-      <Header
-        activeView="landing"
-        onNavigate={(view) => {
-          if (view === 'booking') onStartBooking();
-          else if (view === 'login') onNavigateLogin();
-        }}
-      />
-
-      {/* Hero Section */}
-      <section className="hero-section">
-        {/* Ambient Glows */}
-        <div className="hero-glow hero-glow-1" aria-hidden="true" />
-        <div className="hero-glow hero-glow-2" aria-hidden="true" />
-
-        <div className="hero-inner">
-          {/* Live Status Pill */}
-          <div className="hero-pill-badge">
-            <span className="live-pulse-dot" />
-            <span>{branding ? `${branding.name} · Sede ${branding.city}` : 'Especialistas Disponibles Hoy en Nuestras Sedes'}</span>
-            <span className="pill-divider">•</span>
-            <span className="pill-highlight">Reserva 100% Online</span>
-          </div>
-
-          <h1 className="hero-title">
-            {branding?.heroTitle ? (
-              branding.heroTitle
-            ) : (
-              <>Clínica de Rehabilitación Física y Fisioterapia <span>en Lima</span></>
-            )}
-          </h1>
-
-          <p className="hero-subtitle">
-            {branding?.heroSubtitle ||
-              'En VitalSalud recuperamos tu movilidad y tratamos el dolor en su raíz con planes de fisioterapia personalizados. Reserva tu evaluación inicial en menos de 2 minutos con terapeutas colegiados.'}
-          </p>
-
-          {/* Quick Hero Interactive Booking Card */}
-          <div className="hero-booking-card">
-            <div className="hero-booking-card-header">
-              <span className="hero-booking-card-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <MaterialIcon name="bolt" size={20} />
-                <span>Agenda tu Evaluación en Línea</span>
-              </span>
-              <span className="hero-booking-card-sub">Sin llamadas ni esperas telefónicas</span>
-            </div>
-            <form onSubmit={handleHeroQuickSearch} className="hero-booking-form">
-              <div className="hero-form-field">
-                <label htmlFor="hero-spec-select">Especialidad Médica</label>
-                <div className="hero-input-wrap">
-                  <span className="hero-field-icon"><MaterialIcon name="medical_services" size={18} /></span>
-                  <select
-                    id="hero-spec-select"
-                    value={heroSelectedSpecialty}
-                    onChange={(e) => {
-                      setHeroSelectedSpecialty(e.target.value);
-                      setHeroSelectedService('');
-                    }}
-                  >
-                    <option value="">Todas las especialidades</option>
-                    {specialtiesList.map((spec) => (
-                      <option key={spec.id} value={spec.id}>
-                        {spec.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="hero-form-field">
-                <label htmlFor="hero-serv-select">Servicio o Tratamiento</label>
-                <div className="hero-input-wrap">
-                  <span className="hero-field-icon"><MaterialIcon name="auto_awesome" size={18} /></span>
-                  <select
-                    id="hero-serv-select"
-                    value={heroSelectedService}
-                    onChange={(e) => setHeroSelectedService(e.target.value)}
-                  >
-                    <option value="">Cualquier servicio / Evaluación inicial</option>
-                    {heroAvailableServices.map((serv) => (
-                      <option key={serv.id} value={serv.id}>
-                        {serv.name} — S/ {serv.price}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="btn-hero-primary"
-                style={{
-                  background: theme.primary,
-                  borderColor: theme.primaryDark,
-                  color: theme.contrastText,
-                }}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-                <span>Reservar Cita en Línea</span>
-              </button>
-            </form>
-
-            <div className="hero-quick-perks">
-              <div className="quick-perk-item">
-                <span className="perk-check"><MaterialIcon name="check" size={14} /></span> Confirmación inmediata por WhatsApp
-              </div>
-              <div className="quick-perk-item">
-                <span className="perk-check"><MaterialIcon name="check" size={14} /></span> Pagos seguros con Yape, Plin y Tarjetas
-              </div>
-              <div className="quick-perk-item">
-                <span className="perk-check"><MaterialIcon name="check" size={14} /></span> Reprogramación sin costo hasta 24 h antes
-              </div>
-            </div>
-          </div>
-
-          {/* Trust Stats Bar */}
-          <div className="trust-stats-bar">
-            <div className="stat-item">
-              <div className="stat-icon-wrap"><MaterialIcon name="groups" size={24} /></div>
-              <div className="stat-content">
-                <h4>10k+</h4>
-                <p>Pacientes Atendidos</p>
-              </div>
-            </div>
-            <div className="stat-item">
-              <div className="stat-icon-wrap"><MaterialIcon name="star" size={24} /></div>
-              <div className="stat-content">
-                <h4>4.9 / 5</h4>
-                <p>Calificación de Pacientes</p>
-              </div>
-            </div>
-            <div className="stat-item">
-              <div className="stat-icon-wrap"><MaterialIcon name="verified_user" size={24} /></div>
-              <div className="stat-content">
-                <h4>100%</h4>
-                <p>Especialistas Colegiados</p>
-              </div>
-            </div>
-            <div className="stat-item">
-              <div className="stat-icon-wrap"><MaterialIcon name="schedule" size={24} /></div>
-              <div className="stat-content">
-                <h4>15+</h4>
-                <p>Años de Experiencia</p>
-              </div>
-            </div>
+          <nav className="clinic-home__nav" aria-label="Navegación principal">
+            <a href="#servicios">Servicios</a>
+            <a href="#especialidades">Especialidades</a>
+            <a href="#profesionales">Profesionales</a>
+          </nav>
+          <div className="clinic-home__actions">
+            <CurrencySelector />
+            <button type="button" className="clinic-home__login" onClick={onNavigateLogin}>Ingresar <span>↗</span></button>
+            <button type="button" className="clinic-home__button clinic-home__button--header" disabled={!bookingAvailable} onClick={() => onStartBooking()}>Agendar cita <span aria-hidden="true">→</span></button>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* Sección "Cómo Funciona" */}
-      <section id="como-funciona" className="section-wrapper section-how-it-works">
-        <div className="section-header-center">
-          <span className="section-badge">Paso a Paso</span>
-          <h2 className="section-title">Tu Recuperación en 3 Simples Pasos</h2>
-          <p className="section-subtitle">
-            Un proceso simple y transparente para que comiences tu tratamiento sin trámites ni demoras.
-          </p>
-        </div>
+      {isSuspended && <div className="clinic-home__notice" role="status">Las reservas en línea no están disponibles temporalmente. Contacta con el centro para más información.</div>}
 
-        <div className="steps-grid">
-          <div className="step-card">
-            <div className="step-number-badge">01</div>
-            <div className="step-icon"><MaterialIcon name="medical_services" size={28} /></div>
-            <h3 className="step-title">Agenda tu Evaluación Inicial</h3>
-            <p className="step-desc">
-              Reserva en línea tu primera consulta; no necesitas orden médica previa para comenzar tu tratamiento.
-            </p>
-          </div>
-
-          <div className="step-connector" aria-hidden="true">→</div>
-
-          <div className="step-card">
-            <div className="step-number-badge">02</div>
-            <div className="step-icon"><MaterialIcon name="assignment" size={28} /></div>
-            <h3 className="step-title">Recibe tu Diagnóstico y Plan</h3>
-            <p className="step-desc">
-              Tu especialista evalúa tu condición y diseña un plan de recuperación personalizado con metas claras.
-            </p>
-          </div>
-
-          <div className="step-connector" aria-hidden="true">→</div>
-
-          <div className="step-card">
-            <div className="step-number-badge">03</div>
-            <div className="step-icon"><MaterialIcon name="fitness_center" size={28} /></div>
-            <h3 className="step-title">Inicia tu Recuperación</h3>
-            <p className="step-desc">
-              Comienza tus sesiones con seguimiento constante y reportes de progreso hasta tu alta funcional.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Especialidades Médicas */}
-      <section id="especialidades" className="section-wrapper section-specialties">
-        <div className="section-header-center">
-          <span className="section-badge">Áreas de Atención</span>
-          <h2 className="section-title">Especialidades Médicas</h2>
-          <p className="section-subtitle">
-            Equipos multidisciplinarios y tecnología de vanguardia para tu pronta rehabilitación y bienestar integral.
-          </p>
-        </div>
-
-        <div className="specialties-grid">
-          {specialtiesList.map((spec) => {
-            const getIconName = () => {
-              if (spec.id === 'spec-1' || spec.name.includes('Fisio')) return 'offline_bolt';
-              if (spec.id === 'spec-2' || spec.name.includes('Trauma')) return 'healing';
-              if (spec.id === 'spec-3' || spec.name.includes('Ocupacional')) return 'pan_tool';
-              return 'restaurant';
-            };
-
-            return (
-              <div key={spec.id} className="specialty-card">
-                <div>
-                  <div className="specialty-card-top">
-                    <div className="specialty-icon-box">
-                      <MaterialIcon name={getIconName()} size={28} />
-                    </div>
-                    <span className="specialty-status-tag">Atención Activa</span>
-                  </div>
-                  <h3 className="specialty-name">{spec.name}</h3>
-                  <p className="specialty-desc">{spec.description}</p>
-                </div>
-
-                <div className="specialty-card-footer">
-                  <button
-                    type="button"
-                    className="btn-card-action"
-                    onClick={() => onStartBooking(spec.id)}
-                  >
-                    <span>Ver Servicios y Agendar</span>
-                    <span className="arrow-icon">→</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Servicios y Terapias Especializadas con Filtro y Búsqueda */}
-      <section id="servicios" className="section-wrapper section-services">
-        <div className="section-header-center">
-          <span className="section-badge">Tratamientos Disponibles</span>
-          <h2 className="section-title">Servicios y Terapias Especializadas</h2>
-          <p className="section-subtitle">
-            Conoce nuestras sesiones individuales y protocolos terapéuticos diseñados a tu medida con precios claros.
-          </p>
-        </div>
-
-        {/* Search and Filter Bar */}
-        <div className="services-toolbar">
-          <div className="services-search-box">
-            <span className="search-icon"><MaterialIcon name="search" size={18} /></span>
-            <input
-              type="text"
-              placeholder="Buscar por tratamiento o terapia..."
-              value={serviceSearchTerm}
-              onChange={(e) => setServiceSearchTerm(e.target.value)}
-              aria-label="Buscar servicios"
-            />
-            {serviceSearchTerm && (
-              <button
-                type="button"
-                className="clear-search-btn"
-                onClick={() => setServiceSearchTerm('')}
-              >
-                <MaterialIcon name="close" size={16} />
-              </button>
-            )}
-          </div>
-
-          <div className="filter-chips">
-            <button
-              type="button"
-              className={`filter-chip-btn ${activeSpecialtyFilter === 'ALL' ? 'active' : ''}`}
-              onClick={() => setActiveSpecialtyFilter('ALL')}
-            >
-              Todos los Servicios ({servicesList.length})
-            </button>
-            {specialtiesList.map((spec) => (
-              <button
-                type="button"
-                key={spec.id}
-                className={`filter-chip-btn ${activeSpecialtyFilter === spec.id ? 'active' : ''}`}
-                onClick={() => setActiveSpecialtyFilter(spec.id)}
-              >
-                {spec.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Services Cards Grid */}
-        {filteredServices.length === 0 ? (
-          <div className="services-empty-state">
-            <span className="empty-icon"><MaterialIcon name="search" size={36} /></span>
-            <h3>No se encontraron servicios</h3>
-            <p>Intenta con otro término de búsqueda o selecciona otra especialidad.</p>
-            <button
-              type="button"
-              className="btn-hero-secondary"
-              onClick={() => {
-                setActiveSpecialtyFilter('ALL');
-                setServiceSearchTerm('');
-              }}
-            >
-              Restablecer Filtros
-            </button>
-          </div>
-        ) : (
-          <div className="services-grid">
-            {filteredServices.map((serv) => (
-              <div key={serv.id} className="service-card">
-                <div>
-                  <div className="service-header-row">
-                    <span className="service-badge">{serv.specialtyName || 'Medicina'}</span>
-                    <span className="service-duration-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <MaterialIcon name="schedule" size={14} />
-                      <span>{serv.durationMinutes} min</span>
-                    </span>
-                  </div>
-                  <h3 className="service-title">{serv.name}</h3>
-                  <p className="service-desc">{serv.description}</p>
-                </div>
-
-                <div className="service-card-bottom">
-                  <div className="service-pricing-row">
-                    <div className="price-container">
-                      <span className="price-currency">S/</span>
-                      <span className="price-amount">{serv.price.toFixed(2)}</span>
-                      <span className="price-tax">PEN (IGV inc.)</span>
-                    </div>
-                    {serv.requiresDeposit ? (
-                      <span className="deposit-tag">Requiere seña S/ {serv.depositAmount}</span>
-                    ) : (
-                      <span className="no-deposit-tag">Pago en clínica</span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="btn-card-action btn-service-book"
-                    onClick={() => onStartBooking(serv.specialtyId, serv.id)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-                  >
-                    <span>Reservar Este Servicio</span>
-                    <MaterialIcon name="calendar_month" size={16} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Especialistas / Médicos */}
-      <section id="profesionales" className="section-wrapper section-doctors">
-        <div className="section-header-center">
-          <span className="section-badge">Equipo Clínico</span>
-          <h2 className="section-title">Nuestros Especialistas</h2>
-          <p className="section-subtitle">
-            Profesionales colegiados, certificados y altamente comprometidos con tu recuperación y salud integral.
-          </p>
-        </div>
-
-        <div className="doctors-grid">
-          {professionalsList.map((prof) => (
-            <div key={prof.id} className="doctor-card">
-              <div className="doctor-img-wrap">
-                <img src={prof.avatarUrl} alt={prof.firstName} className="doctor-img" />
-                <div className="doctor-verified-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
-                  <MaterialIcon name="verified" size={14} /> Verificado
-                </div>
-              </div>
-              <div className="doctor-body">
-                <div className="doctor-rating-row">
-                  <span className="doctor-stars" style={{ display: 'inline-flex', gap: '1px', color: '#f59e0b' }}>
-                    {[...Array(5)].map((_, i) => (
-                      <MaterialIcon key={i} name="star" size={14} />
-                    ))}
-                  </span>
-                  <span className="doctor-score">4.9</span>
-                  <span className="doctor-reviews">(+90 opiniones)</span>
-                </div>
-                <h3 className="doctor-name">
-                  {prof.firstName} {prof.lastName}
-                </h3>
-                <div className="doctor-license">Colegiatura: {prof.licenseNumber}</div>
-                <p className="doctor-bio">{prof.bio}</p>
-
-                <div className="doctor-card-footer">
-                  <button
-                    type="button"
-                    className="btn-card-action"
-                    onClick={() => onStartBooking()}
-                  >
-                    <span>Agendar con este Especialista</span>
-                    <span>→</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Por Qué Elegirnos / Ventajas Clínicas */}
-      <section className="section-wrapper section-advantages">
-        <div className="section-header-center">
-          <span className="section-badge">Atención Integral</span>
-          <h2 className="section-title">¿Por Qué Elegir VitalSalud?</h2>
-          <p className="section-subtitle">
-            Unimos la excelencia médica humana con tecnología inteligente para transformar tu cuidado de salud.
-          </p>
-        </div>
-
-        <div className="advantages-grid">
-          <div className="advantage-card">
-            <div className="advantage-icon"><MaterialIcon name="bolt" size={24} /></div>
-            <h3>Reserva sin Esperas</h3>
-            <p>Agenda tu cita en línea en menos de 2 minutos y recibe confirmación inmediata, sin llamadas ni salas de espera.</p>
-          </div>
-
-          <div className="advantage-card">
-            <div className="advantage-icon"><MaterialIcon name="smartphone" size={24} /></div>
-            <h3>Recordatorios por WhatsApp</h3>
-            <p>Confirmamos tu cita y te enviamos recordatorios e indicaciones previas a cada sesión en tu celular.</p>
-          </div>
-
-          <div className="advantage-card">
-            <div className="advantage-icon"><MaterialIcon name="folder_shared" size={24} /></div>
-            <h3>Seguimiento de tu Progreso</h3>
-            <p>Evaluamos tu evolución sesión a sesión y ajustamos tu plan de tratamiento hasta tu recuperación completa.</p>
-          </div>
-
-          <div className="advantage-card">
-            <div className="advantage-icon"><MaterialIcon name="verified_user" size={24} /></div>
-            <h3>Atención Humanizada</h3>
-            <p>El mismo terapeuta te acompaña durante todo el proceso, con trato cercano y planes adaptados a ti.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonios de Pacientes (Social Proof) */}
-      <section className="section-wrapper section-testimonials">
-        <div className="section-header-center">
-          <span className="section-badge">Experiencias Reales</span>
-          <h2 className="section-title">Lo que Dicen Nuestros Pacientes</h2>
-          <p className="section-subtitle">
-            Historias de recuperación y satisfacción en cada una de nuestras especialidades.
-          </p>
-        </div>
-
-        <div className="testimonials-grid">
-          <div className="testimonial-card">
-            <div className="testimonial-stars" style={{ display: 'inline-flex', gap: '2px', color: '#f59e0b' }}>
-              {[...Array(5)].map((_, i) => (
-                <MaterialIcon key={i} name="star" size={16} />
-              ))}
-            </div>
-            <p className="testimonial-quote">
-              "Llegué con un dolor lumbar severo que me impedía trabajar. Con 5 sesiones de fisioterapia y punción seca con la Dra. González recuperé mi movilidad por completo. La reserva online fue comodísima."
-            </p>
-            <div className="testimonial-patient">
-              <div className="patient-avatar">RM</div>
-              <div>
-                <h4 className="patient-name">Rodrigo Morales</h4>
-                <p className="patient-treatment">Paciente de Fisioterapia • Hace 2 semanas</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="testimonial-card">
-            <div className="testimonial-stars" style={{ display: 'inline-flex', gap: '2px', color: '#f59e0b' }}>
-              {[...Array(5)].map((_, i) => (
-                <MaterialIcon key={i} name="star" size={16} />
-              ))}
-            </div>
-            <p className="testimonial-quote">
-              "La atención en traumatología con el Dr. Mendoza fue impecable. Explicó mi diagnóstico con radiografías y la infiltración me alivió de inmediato. Excelente clínica y cero tiempo de espera."
-            </p>
-            <div className="testimonial-patient">
-              <div className="patient-avatar">CA</div>
-              <div>
-                <h4 className="patient-name">Carmen Alvarado</h4>
-                <p className="patient-treatment">Paciente de Traumatología • Hace 1 mes</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="testimonial-card">
-            <div className="testimonial-stars" style={{ display: 'inline-flex', gap: '2px', color: '#f59e0b' }}>
-              {[...Array(5)].map((_, i) => (
-                <MaterialIcon key={i} name="star" size={16} />
-              ))}
-            </div>
-            <p className="testimonial-quote">
-              "El plan nutricional personalizado y las mediciones por bioimpedancia me permitieron recuperarme de mi lesión muscular y mejorar mi rendimiento deportivo. Totalmente recomendado."
-            </p>
-            <div className="testimonial-patient">
-              <div className="patient-avatar">DS</div>
-              <div>
-                <h4 className="patient-name">Diego Salazar</h4>
-                <p className="patient-treatment">Paciente de Nutrición Deportiva • Hace 3 semanas</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Sedes y Horarios */}
-      <section className="section-wrapper section-locations">
-        <div className="locations-card">
-          <div className="locations-info">
-            <span className="section-badge" style={{ color: '#38bdf8' }}>Atención Presencial</span>
-            <h2 className="locations-title">Visítanos en Nuestras Sedes</h2>
-            <p className="locations-subtitle">
-              Gimnasios de rehabilitación equipados, consultorios privados climatizados y estacionamiento propio en ambas sedes.
-            </p>
-
-            <div className="locations-list">
-              <div className="location-item">
-                <div className="location-icon"><MaterialIcon name="location_on" size={22} /></div>
-                <div>
-                  <h4 className="location-name">Sede Principal — San Isidro</h4>
-                  <p className="location-address">Av. Javier Prado Este 2450, San Isidro, Lima</p>
-                  <p className="location-hours" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <MaterialIcon name="schedule" size={14} /> Lun a Sáb: 7:00 AM – 9:00 PM | Dom: 8:00 AM – 1:00 PM
-                  </p>
-                </div>
-              </div>
-
-              <div className="location-item">
-                <div className="location-icon"><MaterialIcon name="location_on" size={22} /></div>
-                <div>
-                  <h4 className="location-name">Sede Miraflores</h4>
-                  <p className="location-address">Av. José Pardo 830, Of. 402, Miraflores, Lima</p>
-                  <p className="location-hours" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <MaterialIcon name="schedule" size={14} /> Lun a Vie: 8:00 AM – 8:00 PM | Sáb: 8:00 AM – 2:00 PM
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="locations-cta-row">
-              <button
-                type="button"
-                className="btn-hero-primary"
-                onClick={() => onStartBooking()}
-              >
-                Agendar Cita en Sede
-              </button>
-              <a
-                href="https://wa.me/51999999999"
-                target="_blank"
-                rel="noreferrer"
-                className="btn-whatsapp-direct"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-              >
-                <MaterialIcon name="chat" size={16} />
-                <span>Contactar por WhatsApp</span>
-              </a>
-            </div>
-          </div>
-
-          <div className="locations-badge-box">
-            <div className="pulse-circle"><MaterialIcon name="local_hospital" size={32} /></div>
-            <h3>Reservas e Informes</h3>
-            <p className="locations-phone">+51 (01) 480-9900</p>
-            <p className="locations-email">contacto@vitalsalud.pe</p>
-            <div className="locations-status-pill">
-              <span className="live-pulse-dot" /> Abierto ahora
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Preguntas Frecuentes (FAQ) */}
-      <section id="faq" className="section-wrapper section-faq">
-        <div className="section-header-center">
-          <span className="section-badge">Ayuda al Paciente</span>
-          <h2 className="section-title">Preguntas Frecuentes</h2>
-          <p className="section-subtitle">
-            Resolvemos tus dudas sobre horarios, cancelaciones, preparación y atención clínica.
-          </p>
-        </div>
-
-        <div className="faq-list">
-          {MOCK_FAQS.map((faq, idx) => {
-            const isExpanded = expandedFaqIndex === idx;
-            return (
-              <div key={idx} className={`faq-card ${isExpanded ? 'active' : ''}`}>
-                <button
-                  type="button"
-                  className="faq-question"
-                  onClick={() => setExpandedFaqIndex(isExpanded ? null : idx)}
-                  aria-expanded={isExpanded}
-                >
-                  <span className="faq-q-text">{faq.q}</span>
-                  <span className="faq-toggle-icon">{isExpanded ? '−' : '+'}</span>
-                </button>
-                {isExpanded && <div className="faq-answer">{faq.a}</div>}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Conversion Banner Section */}
-      <section className="section-wrapper section-cta-banner">
-        <div className="cta-banner-box">
-          <div className="cta-banner-content">
-            <span className="cta-banner-badge">Tu recuperación empieza hoy</span>
-            <h2 className="cta-banner-title">
-              ¿Listo para vivir sin dolor y recuperar tu movilidad?
-            </h2>
-            <p className="cta-banner-sub">
-              Agenda tu evaluación inicial con un especialista en fisioterapia en menos de 2 minutos.
-              Horarios flexibles de lunes a sábado.
-            </p>
-          </div>
-          <div className="cta-banner-actions">
-            <button
-              type="button"
-              className="btn-cta-giant"
-              onClick={() => onStartBooking()}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                background: theme.primary,
-                color: theme.contrastText,
-                borderColor: theme.primaryDark,
-              }}
-            >
-              <MaterialIcon name="calendar_month" size={20} />
-              <span>Agendar Consulta Médica Ahora</span>
-            </button>
-            <span className="cta-assurance" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
-              <MaterialIcon name="lock" size={14} />
-              <span>Sin costos ocultos • Cita confirmada al instante</span>
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Floating WhatsApp Action Button */}
-      {whatsappUrl && (
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={`Escribir por WhatsApp a ${branding?.name || 'la clínica'}`}
-          style={{
-            position: 'fixed',
-            bottom: '96px',
-            right: '24px',
-            width: '52px',
-            height: '52px',
-            borderRadius: '50%',
-            background: '#25D366',
-            color: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 16px rgba(37, 211, 102, 0.45)',
-            zIndex: 998,
-            textDecoration: 'none',
+      <main id="inicio">
+        <section
+          className="clinic-home__hero"
+          onPointerMove={(event) => {
+            if (event.pointerType !== 'mouse' || !decorationRef.current) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            decorationRef.current.style.setProperty('--motion-x', `${((event.clientX - bounds.left) / bounds.width - 0.5) * 12}px`);
+            decorationRef.current.style.setProperty('--motion-y', `${((event.clientY - bounds.top) / bounds.height - 0.5) * 10}px`);
+          }}
+          onPointerLeave={() => {
+            decorationRef.current?.style.removeProperty('--motion-x');
+            decorationRef.current?.style.removeProperty('--motion-y');
           }}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-        </a>
-      )}
+          <div className="clinic-home__hero-decoration" ref={decorationRef} aria-hidden="true">
+            <svg viewBox="0 0 560 400" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+              <g stroke="currentColor" strokeWidth="1.3">
+                <rect x="45" y="38" width="218" height="184" rx="9" />
+                <path d="M45 79h218M88 25v26M219 25v26M75 109h18m25 0h18m25 0h18m25 0h18M75 143h18m25 0h18m25 0h18m25 0h18M75 177h18m25 0h18m25 0h18" strokeLinecap="round" />
+                <circle cx="211" cy="177" r="12" />
+                <path d="m206 177 4 4 7-8" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="300" y="190" width="205" height="134" rx="9" />
+                <circle cx="337" cy="228" r="13" /><path d="M337 220v9l6 4M365 224h101M365 237h67M320 272h145M320 293h106" strokeLinecap="round" />
+                <path d="M266 131h38M281 120v22M119 267h72M155 231v72" strokeLinecap="round" />
+              </g>
+            </svg>
+          </div>
+          <div className="clinic-home__hero-copy">
+            <p className="clinic-home__hero-kicker">Tu bienestar, nuestra prioridad</p>
+            <h1>Tu atención médica,<br /><em>más cerca de ti.</em></h1>
+            <p className="clinic-home__lead">Encuentra la especialidad y el horario que necesitas para cuidar tu salud.</p>
+            <div className="clinic-home__hero-actions"><button type="button" className="clinic-home__hero-link" disabled={!bookingAvailable} onClick={() => onStartBooking()}>Agendar cita <span aria-hidden="true">→</span></button><a href="#especialidades" className="clinic-home__hero-secondary">Ver especialidades</a></div>
+            <div className="clinic-home__hero-note"><span className="clinic-home__note-line" /> Atención con cita previa</div>
+          </div>
 
-      {/* Floating AI Assistant Widget */}
-      <AiChatWidget onStartBooking={onStartBooking} />
+          <div className="clinic-home__hero-side"><div className="clinic-home__hero-visual" aria-hidden="true">
+            <div className="clinic-home__hero-visual-frame"><img src="/images/healthcare-hero.png" alt="" /></div>
+            <span className="clinic-home__hero-visual-detail"><MaterialIcon name="favorite" size={16} /> Atención cercana</span>
+          </div>
 
-      {/* Global Footer */}
-      <Footer />
+          <div className="clinic-home__booking">
+            <div className="clinic-home__booking-top"><span>RESERVA EN LÍNEA</span><span>01 / 03</span></div>
+            <div className="clinic-home__booking-heading"><h2>Agenda tu cita</h2><p>Elige por dónde empezar.</p></div>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const selectedService = services.find((service) => service.id === serviceId);
+              if (bookingAvailable) onStartBooking(specialtyId || selectedService?.specialtyId || undefined, serviceId || undefined);
+            }}>
+              <label htmlFor="home-specialty">Especialidad</label>
+              <select id="home-specialty" value={specialtyId} onChange={(event) => { setSpecialtyId(event.target.value); setServiceId(''); }}>
+                <option value="">Seleccionar especialidad</option>
+                {specialties.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}
+              </select>
+              <label htmlFor="home-service">Servicio <span>Opcional</span></label>
+              <select id="home-service" value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+                <option value="">Todos los servicios</option>
+                {availableServices.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
+              </select>
+              <button type="submit" className="clinic-home__button clinic-home__submit" disabled={!bookingAvailable}>Continuar con la reserva <span aria-hidden="true">→</span></button>
+            </form>
+            <p className="clinic-home__booking-foot">Podrás elegir profesional, fecha y hora en el siguiente paso.</p>
+          </div>
+          </div>
+        </section>
+
+        <section className="clinic-home__strip" aria-label="Información de reserva">
+          <div><span className="clinic-home__feature-icon"><LineIcon name="service" /></span><p>Servicios por especialidad</p></div>
+          <div><span className="clinic-home__feature-icon"><LineIcon name="people" /></span><p>Profesionales de salud</p></div>
+          <div><span className="clinic-home__feature-icon"><LineIcon name="calendar" /></span><p>Reserva en línea</p></div>
+          <div><span className="clinic-home__feature-icon"><LineIcon name="clock" /></span><p>Consulta horarios</p></div>
+        </section>
+
+        <section id="servicios" className="clinic-home__section clinic-home__services">
+          <div className="clinic-home__section-heading"><div><p className="clinic-home__eyebrow">CATÁLOGO DE ATENCIÓN</p><h2>Servicios disponibles</h2><p>Consulta los servicios y selecciona el que necesitas.</p></div><span className="clinic-home__section-index">01 / SERVICIOS</span></div>
+          <div className="clinic-home__currency-bar">
+            <CurrencySelector label="Moneda de los precios del catálogo" />
+            {config && config.currency !== config.localCurrency && <span>Los equivalentes usan la tasa de la clínica y son orientativos.</span>}
+          </div>
+          {config && visibleServices.some((service) => service.currency && service.currency !== selected && !(config.exchangeRate && [config.currency, config.localCurrency].includes(service.currency) && [config.currency, config.localCurrency].includes(selected))) && <p className="clinic-home__currency-note">Algunos precios se muestran en su moneda original porque no hay una tasa configurada para convertirlos.</p>}
+          <div className="clinic-home__filters">
+            <label><span className="clinic-home__sr-only">Buscar servicio</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar un servicio" /></label>
+            <div className="clinic-home__filter-chips" role="group" aria-label="Filtrar por especialidad">
+              <button type="button" className={!filter ? 'is-active' : ''} aria-pressed={!filter} onClick={() => setFilter('')}>Todos los servicios ({services.length})</button>
+              {specialties.map((specialty) => <button key={specialty.id} type="button" className={filter === specialty.id ? 'is-active' : ''} aria-pressed={filter === specialty.id} onClick={() => setFilter(specialty.id)}>{specialty.name}</button>)}
+            </div>
+          </div>
+          {loading ? <p className="clinic-home__empty" role="status">Cargando servicios...</p> : catalogError ? <p className="clinic-home__empty" role="alert">No se pudo cargar el catálogo. Actualiza la página para volver a intentarlo.</p> : visibleServices.length === 0 ? <p className="clinic-home__empty" role="status">No hay servicios que coincidan con la búsqueda.</p> : (
+            <div className="clinic-home__service-grid">
+              {visibleServices.map((service) => <article className="clinic-home__service-card" key={service.id}>
+                <div className="clinic-home__service-card-top"><span>{service.specialtyName || specialties.find((item) => item.id === service.specialtyId)?.name || 'Atención'}</span><span>{service.durationMinutes} min</span></div>
+                <div className="clinic-home__service-card-content"><h3>{service.name}</h3>{service.description && <p>{service.description}</p>}</div>
+                <div className="clinic-home__service-card-bottom">
+                  <strong>{format(Number(service.price), service.currency || '').split(' (').map((part, index) => <span key={index}>{index > 0 ? `(${part}` : part}</span>)}</strong>
+                  <span className="clinic-home__service-payment">{service.requiresDeposit ? 'Requiere adelanto' : 'Pago en recepción'}</span>
+                  <button type="button" disabled={!bookingAvailable} onClick={() => onStartBooking(service.specialtyId, service.id)} aria-label={`Reservar ${service.name}`}>Reservar este servicio <span aria-hidden="true">→</span></button>
+                </div>
+              </article>)}
+            </div>
+          )}
+        </section>
+
+        <section id="especialidades" className="clinic-home__section clinic-home__specialties">
+          <div className="clinic-home__section-heading"><div><p className="clinic-home__eyebrow">ÁREAS DE ATENCIÓN</p><h2>Especialidades</h2><p>Elige el área de atención para consultar sus servicios.</p></div><span className="clinic-home__section-index">02 / ESPECIALIDADES</span></div>
+          {loading ? <p className="clinic-home__empty">Cargando especialidades...</p> : catalogError ? <p className="clinic-home__empty">No se pudieron cargar las especialidades.</p> : specialties.length === 0 ? <p className="clinic-home__empty">No hay especialidades disponibles.</p> : <div className="clinic-home__specialty-grid">{specialties.map((specialty) => <article className="clinic-home__specialty-card" key={specialty.id}>
+            <div className="clinic-home__specialty-card-top"><span className="clinic-home__specialty-icon"><LineIcon name="service" /></span>{specialty.isActive && <span className="clinic-home__specialty-status">Atención activa</span>}</div>
+            <h3>{specialty.name}</h3>{specialty.description && <p>{specialty.description}</p>}
+            <button type="button" disabled={!bookingAvailable} onClick={() => onStartBooking(specialty.id)}>Ver servicios y agendar <span aria-hidden="true">→</span></button>
+          </article>)}</div>}
+        </section>
+
+        <section id="profesionales" className="clinic-home__section clinic-home__professionals">
+          <div className="clinic-home__section-heading"><div><p className="clinic-home__eyebrow">EQUIPO DE ATENCIÓN</p><h2>Profesionales</h2><p>Conoce al equipo disponible en el centro.</p></div><span className="clinic-home__section-index">03 / EQUIPO</span></div>
+          {loading ? <p className="clinic-home__empty">Cargando profesionales...</p> : catalogError ? <p className="clinic-home__empty">No se pudo cargar el equipo.</p> : professionals.length === 0 ? <p className="clinic-home__empty">No hay profesionales publicados.</p> : <div className="clinic-home__professional-grid">{professionals.map((professional) => <article className="clinic-home__professional-card" key={professional.id}>
+            <div className="clinic-home__professional-photo"><span aria-hidden="true">{professional.firstName?.charAt(0)}{professional.lastName?.charAt(0)}</span>{professional.avatarUrl && <img src={professional.avatarUrl} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}</div>
+            <div className="clinic-home__professional-body"><h3>{professional.firstName} {professional.lastName}</h3>{professional.services?.length ? <p className="clinic-home__professional-specialties">{[...new Set(professional.services.map((service) => service.specialtyName).filter(Boolean))].join(', ')}</p> : null}{professional.licenseNumber && <p className="clinic-home__professional-license">Colegiatura: {professional.licenseNumber}</p>}{professional.bio && <p className="clinic-home__professional-bio">{professional.bio}</p>}<button type="button" disabled={!bookingAvailable} onClick={() => onStartBooking()}>Reservar cita <span aria-hidden="true">→</span></button></div>
+          </article>)}</div>}
+        </section>
+        <section className="clinic-home__section clinic-home__conversion" aria-labelledby="conversion-title">
+          <div className="clinic-home__conversion-box"><div><p className="clinic-home__conversion-kicker">TU PRÓXIMA CITA</p><h2 id="conversion-title">Tu atención comienza aquí</h2><p>Consulta los servicios y encuentra un horario disponible.</p><button type="button" disabled={!bookingAvailable} onClick={() => onStartBooking()}>Agendar cita <span aria-hidden="true">→</span></button></div><ul><li><LineIcon name="service" /> Elige tu servicio</li><li><LineIcon name="people" /> Selecciona un profesional</li><li><LineIcon name="calendar" /> Escoge fecha y hora</li><li><LineIcon name="check" /> Revisa tu reserva</li></ul></div>
+        </section>
+        <section className="clinic-home__section clinic-home__contact" id="contacto" aria-labelledby="contact-title">
+          <div className="clinic-home__contact-info"><p className="clinic-home__eyebrow">INFORMACIÓN DEL CENTRO</p><h2 id="contact-title">Ubicación y contacto</h2><p>Consulta los datos del centro antes de tu visita.</p><dl>
+            <div><dt><LineIcon name="location" /> Dirección</dt><dd>{branding?.address || branding?.city || 'Consulta la ubicación con el centro.'}</dd></div>
+            {branding?.phone && <div><dt><LineIcon name="phone" /> Teléfono</dt><dd><a href={`tel:${branding.phone.replace(/[^\d+]/g, '')}`}>{branding.phone}</a></dd></div>}
+            {branding?.email && <div><dt><LineIcon name="mail" /> Correo</dt><dd><a href={`mailto:${branding.email}`}>{branding.email}</a></dd></div>}
+            <div><dt><LineIcon name="clock" /> Horarios</dt><dd>Consulta la disponibilidad al agendar.</dd></div>
+          </dl></div>
+          <div className="clinic-home__map"><span className="clinic-home__map-icon"><LineIcon name="location" /></span><h3>{branding?.name || 'Centro de atención'}</h3><p>{branding?.address || branding?.city || 'La dirección estará disponible cuando el centro la configure.'}</p>{mapQuery && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noreferrer">Ver ubicación en el mapa ↗</a>}</div>
+        </section>
+      </main>
+      <footer className="clinic-home__footer"><div className="clinic-home__footer-grid"><div><strong>{clinicName}</strong><p>Información y reserva de citas médicas.</p></div><div><strong>Atención</strong><a href="#servicios">Servicios</a><a href="#especialidades">Especialidades</a><a href="#profesionales">Profesionales</a></div><div><strong>Para pacientes</strong><button type="button" disabled={!bookingAvailable} onClick={() => onStartBooking()}>Agendar cita</button><a href="#contacto">Ubicación y contacto</a></div><div><strong>Acceso</strong><button type="button" onClick={onNavigateLogin}>Acceso al personal</button>{branding?.email && <a href={`mailto:${branding.email}`}>{branding.email}</a>}</div></div><div className="clinic-home__footer-legal">© {new Date().getFullYear()} {clinicName}. Todos los derechos reservados.</div></footer>
+      <AiChatWidget branding={branding} services={services} bookingAvailable={bookingAvailable} onStartBooking={onStartBooking} />
     </div>
   );
 };
-

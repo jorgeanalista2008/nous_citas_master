@@ -1,8 +1,29 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LoginPage } from './LoginPage';
 
 describe('LoginPage Component', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('does not create a session when an unexpected login response fails to parse', async () => {
+    const onLoginSuccess = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.reject(new Error('invalid JSON')) }));
+    render(<LoginPage onLoginSuccess={onLoginSuccess} />);
+    fireEvent.click(screen.getByRole('button', { name: /Admin Clínica/i }));
+    fireEvent.submit(screen.getByRole('button', { name: /Ingresar al Sistema/i }).closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Error de conexión/i);
+    expect(onLoginSuccess).not.toHaveBeenCalled();
+  });
+
+  it('rejects a successful response without a token or user', async () => {
+    const onLoginSuccess = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
+    render(<LoginPage onLoginSuccess={onLoginSuccess} />);
+    fireEvent.click(screen.getByRole('button', { name: /Admin Clínica/i }));
+    fireEvent.submit(screen.getByRole('button', { name: /Ingresar al Sistema/i }).closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Respuesta de autenticación inválida/i);
+    expect(onLoginSuccess).not.toHaveBeenCalled();
+  });
   it('renders login title and brand elements', () => {
     render(<LoginPage />);
     expect(screen.getByRole('heading', { name: /Vital Salud/i })).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { IsDateString, IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsDateString, IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class CreatePublicBookingDto {
   @IsUUID()
@@ -42,7 +42,7 @@ export class CreatePublicBookingDto {
   @IsOptional()
   notes?: string;
 
-  @IsString()
+  @IsIn(['CLINICA'], { message: 'El pago en línea no está disponible. Paga en recepción.' })
   @IsOptional()
   paymentMethod?: string;
 }

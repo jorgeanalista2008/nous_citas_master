@@ -78,7 +78,7 @@ export const OnlineYapeForm: React.FC<OnlineYapeFormProps> = ({
           <div className="apx-wallet-qr-amount">
             Monto a yapear:{' '}
             <strong>
-              {currency === 'USD' ? '$' : 'S/'} {price.toFixed(2)}
+              {currency === 'USD' ? '$' : currency === 'PEN' ? 'S/' : currency} {price.toFixed(2)}
             </strong>
           </div>
         </div>

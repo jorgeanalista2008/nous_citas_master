@@ -1,306 +1,61 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
+import type { MedicalService } from '@citassistema/shared-types';
+import type { ClinicBranding } from '../../context/ClinicBrandingContext';
 import { MaterialIcon } from '../ui/MaterialIcon';
 import './AiChatWidget.css';
-import { useClinicBranding } from '../../context/ClinicBrandingContext';
-
-export interface AiSuggestedAction {
-  label: string;
-  actionType: 'book_service' | 'escalate_whatsapp' | 'call_phone' | 'view_faq';
-  payload?: {
-    specialtyId?: string;
-    serviceId?: string;
-    serviceName?: string;
-    phone?: string;
-  };
-}
-
-export interface ChatMessage {
-  id: string;
-  sender: 'user' | 'bot';
-  text: string;
-  time: string;
-  suggestedActions?: AiSuggestedAction[];
-}
 
 interface AiChatWidgetProps {
   onStartBooking?: (specialtyId?: string, serviceId?: string) => void;
+  branding?: ClinicBranding | null;
+  services?: MedicalService[];
+  bookingAvailable?: boolean;
 }
 
-export const AiChatWidget: React.FC<AiChatWidgetProps> = ({ onStartBooking }) => {
-  const { branding, theme } = useClinicBranding();
-  const assistantName = branding?.aiAssistantName || 'Asistente Médico IA';
-  const clinicName = branding?.name || 'VitalSalud';
-  const whatsappPhone = branding?.whatsappNumber || branding?.phone || '+51 987 654 321';
+type Message = { id: number; sender: 'user' | 'assistant'; text: string };
 
+/** Asistente guiado basado en el catálogo y los datos públicos de la clínica. */
+export const AiChatWidget: React.FC<AiChatWidgetProps> = ({ onStartBooking, branding, services = [], bookingAvailable = true }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [inputMessage, setInputMessage] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'msg-welcome',
-      sender: 'bot',
-      text: branding
-        ? `¡Hola! Soy el asistente virtual de ${clinicName}.\n\nPuedo orientarte sobre nuestras consultas, tarifas, especialistas y ayudarte a agendar tu cita médica en línea.`
-        : '¡Hola! Soy el asistente virtual de la Clínica VitalSalud.\n\nPuedo orientarte sobre nuestras terapias, precios, especialistas y ayudarte a agendar tu evaluación inicial en solo 2 minutos.',
-      time: 'Justo ahora',
-      suggestedActions: [
-        { label: 'Ver Precios y Servicios', actionType: 'view_faq' },
-        {
-          label: 'Reservar una Cita',
-          actionType: 'book_service',
-          payload: { specialtyId: 'spec-fisioterapia' },
-        },
-      ],
-    },
-  ]);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const clinicName = branding?.name || 'el centro de atención';
+  const configuredPhone = branding?.whatsappNumber || branding?.phone || '';
+  const whatsappNumber = configuredPhone.replace(/\D/g, '');
+  const hasWhatsapp = whatsappNumber.length >= 8 && whatsappNumber.length <= 15 && !whatsappNumber.startsWith('0');
+  const whatsappUrl = `https://wa.me/${whatsappNumber}`;
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isOpen && typeof messagesEndRef.current?.scrollIntoView === 'function') {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+  const send = (message: string) => {
+    const question = message.trim();
+    if (!question) return;
+    const query = question.toLocaleLowerCase('es');
+    let answer: string;
+    if (/dolor|duele|síntoma|sintoma|medicamento|diagn[oó]stico|fiebre|lesi[oó]n/.test(query)) {
+      answer = 'No puedo emitir diagnósticos ni indicar medicamentos. Para recibir orientación, contacta con el centro o agenda una consulta.';
+    } else if (/precio|costo|tarifa|cu[aá]nto|servicio/.test(query)) {
+      const active = services.filter((service) => service.isActive !== false);
+      answer = active.length
+        ? `Estos son algunos servicios publicados:\n${active.slice(0, 5).map((service) => `• ${service.name}: ${service.currency} ${Number(service.price).toFixed(2)}`).join('\n')}\nConsulta el catálogo para ver todos los servicios.`
+        : 'El catálogo de servicios no está disponible en este momento. Consulta con el centro.';
+    } else if (/ubicaci[oó]n|direcci[oó]n|d[oó]nde|tel[eé]fono|contacto/.test(query)) {
+      answer = [branding?.address && `Dirección: ${branding.address}`, branding?.phone && `Teléfono: ${branding.phone}`].filter(Boolean).join('\n') || 'Los datos de contacto aún no están disponibles. Revisa la sección de contacto del centro.';
+    } else {
+      answer = 'Puedo mostrarte los servicios publicados y los datos de contacto. También puedes iniciar una reserva o escribir al centro.';
     }
-  }, [messages, isOpen]);
-
-  const handleSendMessage = (textToSend?: string) => {
-    const text = (textToSend ?? inputMessage).trim();
-    if (!text) return;
-
-    const time = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-    const userMsg: ChatMessage = {
-      id: `u_${Date.now()}`,
-      sender: 'user',
-      text,
-      time,
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    setInputMessage('');
-    setIsTyping(true);
-
-    // Dynamic Intelligent Rule-based parsing simulation
-    setTimeout(() => {
-      const lower = text.toLowerCase();
-      let botReply: ChatMessage;
-
-      if (
-        lower.includes('dolor') ||
-        lower.includes('duele') ||
-        lower.includes('sintoma') ||
-        lower.includes('síntoma') ||
-        lower.includes('lesion') ||
-        lower.includes('lesión') ||
-        lower.includes('medicamento') ||
-        lower.includes('fiebre') ||
-        lower.includes('pastilla')
-      ) {
-        botReply = {
-          id: `b_${Date.now()}`,
-          sender: 'bot',
-          text: 'Como asistente virtual, por tu seguridad y cumplimiento médico **no puedo emitir diagnósticos clínicos ni recetar medicamentos**.\n\nTe sugerimos agendar una evaluación médica presencial en **Fisioterapia y Rehabilitación** para diagnosticar adecuadamente tu condición.',
-          time,
-          suggestedActions: [
-            {
-              label: 'Agendar Evaluación en Fisioterapia',
-              actionType: 'book_service',
-              payload: { specialtyId: 'spec-fisioterapia', serviceId: 'svc-fisioterapia' },
-            },
-            {
-              label: 'Consultar con Recepción (WhatsApp)',
-              actionType: 'escalate_whatsapp',
-              payload: { phone: whatsappPhone },
-            },
-          ],
-        };
-      } else if (
-        lower.includes('precio') ||
-        lower.includes('costo') ||
-        lower.includes('cuanto cuesta') ||
-        lower.includes('cuánto cuesta') ||
-        lower.includes('tarifa')
-      ) {
-        botReply = {
-          id: `b_${Date.now()}`,
-          sender: 'bot',
-          text: 'Nuestras tarifas principales y duraciones son:\n\n• **Terapia Manual Ortopédica**: S/ 80.00 (45 min)\n• **Rehabilitación Deportiva**: S/ 100.00 (50 min)\n• **Descarga Muscular**: S/ 70.00 (30 min)\n• **Consulta Médica Especializada**: S/ 120.00 (30 min)',
-          time,
-          suggestedActions: [
-            {
-              label: 'Agendar Terapia Manual (S/ 80)',
-              actionType: 'book_service',
-              payload: { specialtyId: 'spec-fisioterapia', serviceId: 'svc-terapia-manual' },
-            },
-            {
-              label: 'Agendar Rehabilitación (S/ 100)',
-              actionType: 'book_service',
-              payload: { specialtyId: 'spec-rehabilitacion', serviceId: 'svc-rehab-deportiva' },
-            },
-          ],
-        };
-      } else if (lower.includes('ubicacion') || lower.includes('ubicación') || lower.includes('donde') || lower.includes('dónde') || lower.includes('telefono') || lower.includes('teléfono') || lower.includes('contacto')) {
-        botReply = {
-          id: `b_${Date.now()}`,
-          sender: 'bot',
-          text: 'Ubicación: Av. Javier Prado Este 1234, San Isidro, Lima\nTeléfono: +51 987 654 321\nWhatsApp: +51 987 654 321\nHorario: Lunes a Sábado de 8:00 AM a 8:00 PM.',
-          time,
-          suggestedActions: [
-            { label: 'Abrir WhatsApp', actionType: 'escalate_whatsapp', payload: { phone: '+51987654321' } },
-            { label: 'Llamar a Recepción', actionType: 'call_phone', payload: { phone: '+51987654321' } },
-          ],
-        };
-      } else {
-        botReply = {
-          id: `b_${Date.now()}`,
-          sender: 'bot',
-          text: '¡Con gusto te ayudo! Puedes reservar tu cita médica en línea en solo 2 minutos seleccionando tu especialista y hora preferida.',
-          time,
-          suggestedActions: [
-            { label: 'Iniciar Reserva Online', actionType: 'book_service' },
-            { label: 'WhatsApp de Ayuda', actionType: 'escalate_whatsapp' },
-          ],
-        };
-      }
-
-      setMessages((prev) => [...prev, botReply]);
-      setIsTyping(false);
-    }, 500);
+    setMessages((current) => [...current, { id: Date.now(), sender: 'user', text: question }, { id: Date.now() + 1, sender: 'assistant', text: answer }]);
+    setInput('');
   };
 
-  const handleActionClick = (action: AiSuggestedAction) => {
-    if (action.actionType === 'book_service') {
-      if (onStartBooking) {
-        onStartBooking(action.payload?.specialtyId, action.payload?.serviceId);
-      }
-    } else if (action.actionType === 'escalate_whatsapp') {
-      window.open('https://wa.me/51987654321?text=Hola,%20deseo%20consultar%20sobre%20una%20cita', '_blank');
-    } else if (action.actionType === 'call_phone') {
-      window.location.href = 'tel:+51987654321';
-    } else if (action.actionType === 'view_faq') {
-      handleSendMessage('¿Cuáles son los precios de los servicios?');
-    }
-  };
-
-  return (
-    <div className="ai-widget-container" id="ai-widget-root">
-      {/* Floating Action Button */}
-      {!isOpen && (
-        <button
-          id="btn-open-ai-chat"
-          className="ai-fab-button"
-          style={{ background: theme.primary }}
-          onClick={() => setIsOpen(true)}
-          aria-label="Abrir Asistente Virtual"
-        >
-          <span className="fab-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <MaterialIcon name="smart_toy" size={24} />
-          </span>
-          <span className="fab-badge">{branding?.aiAssistantName || 'Asistente IA'}</span>
-        </button>
-      )}
-
-      {/* Floating Chat Modal */}
-      {isOpen && (
-        <div className="ai-chat-window" id="ai-chat-window">
-          {/* Header */}
-          <div
-            className="ai-chat-header"
-            style={{ background: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.primaryDark} 100%)` }}
-          >
-            <div className="ai-header-info">
-              <div className="ai-bot-avatar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <MaterialIcon name="smart_toy" size={20} color="#ffffff" />
-              </div>
-              <div>
-                <span className="ai-bot-name">{assistantName}</span>
-                <span className="ai-online-status">● En línea · {clinicName}</span>
-              </div>
-            </div>
-            <button
-              id="btn-close-ai-chat"
-              className="ai-close-btn"
-              onClick={() => setIsOpen(false)}
-              aria-label="Cerrar Asistente"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <MaterialIcon name="close" size={18} />
-            </button>
-          </div>
-
-          {/* Messages Area */}
-          <div className="ai-messages-area" id="ai-messages-area">
-            {messages.map((m) => (
-              <div key={m.id} className={`ai-message-row ${m.sender}`}>
-                <div className="ai-bubble">
-                  <div className="ai-bubble-text" style={{ whiteSpace: 'pre-wrap' }}>
-                    {m.text}
-                  </div>
-                  {/* Action Buttons */}
-                  {m.suggestedActions && m.suggestedActions.length > 0 && (
-                    <div className="ai-actions-grid">
-                      {m.suggestedActions.map((act, i) => (
-                        <button
-                          key={i}
-                          className={`ai-action-btn ${act.actionType}`}
-                          onClick={() => handleActionClick(act)}
-                        >
-                          {act.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <span className="ai-bubble-time">{m.time}</span>
-                </div>
-              </div>
-            ))}
-            {isTyping && (
-              <div className="ai-message-row bot">
-                <div className="ai-bubble typing">
-                  <span className="dot"></span>
-                  <span className="dot"></span>
-                  <span className="dot"></span>
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Quick Suggestions Chips */}
-          <div className="ai-quick-chips">
-            <button className="ai-chip" onClick={() => handleSendMessage('¿Cuáles son los precios?')}>
-              <MaterialIcon name="payments" size={15} /> Precios
-            </button>
-            <button className="ai-chip" onClick={() => handleSendMessage('Tengo dolor de espalda')}>
-              <MaterialIcon name="medical_services" size={15} /> Dolor muscular
-            </button>
-            <button className="ai-chip" onClick={() => handleSendMessage('¿Dónde están ubicados?')}>
-              <MaterialIcon name="location_on" size={15} /> Ubicación
-            </button>
-          </div>
-
-          {/* Input Bar */}
-          <form
-            className="ai-input-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendMessage();
-            }}
-          >
-            <input
-              id="ai-chat-input"
-              type="text"
-              placeholder="Escribe tu consulta aquí..."
-              className="ai-chat-input"
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-            />
-            <button id="btn-ai-send" type="submit" className="ai-send-button" aria-label="Enviar Mensaje" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <MaterialIcon name="send" size={18} />
-            </button>
-          </form>
-        </div>
-      )}
-    </div>
-  );
+  return <div className="public-assistance" id="ai-widget-root">
+    {!isOpen && hasWhatsapp && <a className="public-assistance__whatsapp" href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp" title="Contactar por WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.7 7.4L3.5 20.5l1.4-4.2a8.5 8.5 0 1 1 15.6-4.7Z" /><path d="M8.5 7.7c.3-.5.6-.5.9-.5s.5.1.7.5l.7 1.6c.1.3 0 .5-.2.7l-.5.6c.5 1 1.3 1.8 2.3 2.3l.6-.5c.2-.2.4-.3.7-.2l1.6.7c.4.2.5.4.5.7s0 .6-.5.9c-.5.4-1.1.6-1.8.5-2.8-.5-5.4-3-5.9-5.9-.1-.7.1-1.3.5-1.8Z" /></svg>
+    </a>}
+    {!isOpen ? <button type="button" id="btn-open-ai-chat" className="public-assistance__open" onClick={() => setIsOpen(true)} aria-label="Abrir asistente virtual"><MaterialIcon name="support_agent" size={21} /><span>Asistente virtual</span></button> : <section className="public-assistance__panel" role="dialog" aria-label="Asistente virtual">
+      <header className="public-assistance__header"><div><strong>Asistente virtual</strong><span>{clinicName}</span></div><button type="button" onClick={() => setIsOpen(false)} aria-label="Cerrar asistente"><MaterialIcon name="close" size={20} /></button></header>
+      <div className="public-assistance__messages" aria-live="polite"><p>Hola, puedo ayudarte a consultar servicios y datos de contacto de {clinicName}.</p>{messages.map((message) => <p className={`public-assistance__message--${message.sender}`} key={message.id}>{message.text}</p>)}</div>
+      <div className="public-assistance__actions"><button type="button" onClick={() => send('Precios de servicios')}>Ver servicios</button>{bookingAvailable && <button type="button" onClick={() => onStartBooking?.()}>Agendar cita</button>}{hasWhatsapp && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>}</div>
+      <form className="public-assistance__form" onSubmit={(event) => { event.preventDefault(); send(input); }}><label className="public-assistance__sr" htmlFor="ai-chat-input">Escribe tu consulta</label><input id="ai-chat-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu consulta" /><button type="submit" aria-label="Enviar consulta"><MaterialIcon name="send" size={20} /></button></form>
+    </section>}
+  </div>;
 };
 
 export default AiChatWidget;

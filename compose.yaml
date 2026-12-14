@@ -15,6 +15,8 @@ services:
 
   backend:
     build: .
+    volumes:
+      - ./apps/backend/src:/app/apps/backend/src:ro
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://postgres:postgres@db:5432/citassistema
@@ -25,9 +27,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c 'cd apps/backend && node -r ts-node/register/transpile-only -r tsconfig-paths/register src/database/migrate.ts && npm run start:dev'
+    command: sh -c 'cd apps/backend && node -r ts-node/register/transpile-only -r tsconfig-paths/register src/database/migrate.ts && npm run start'
   frontend:
     build: .
+    volumes:
+      - ./apps/frontend/src:/app/apps/frontend/src:ro
+      - ./apps/frontend/public:/app/apps/frontend/public:ro
     environment:
       VITE_API_PROXY_TARGET: http://backend:3000
     depends_on:

@@ -10,9 +10,9 @@ const API_BASE = '/api';
 /**
  * Fetch all active medical specialties from the Database via Backend API
  */
-export async function fetchSpecialties(): Promise<Specialty[]> {
+export async function fetchSpecialties(clinicId?: string): Promise<Specialty[]> {
   try {
-    const res = await fetch(`${API_BASE}/specialties?activeOnly=true`);
+    const res = await fetch(`${API_BASE}/specialties?activeOnly=true`, clinicId ? { headers: { 'x-clinic-id': clinicId } } : undefined);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const data = await res.json();
     return Array.isArray(data) ? data : [];
@@ -25,12 +25,12 @@ export async function fetchSpecialties(): Promise<Specialty[]> {
 /**
  * Fetch medical services/treatments from Database via Backend API
  */
-export async function fetchServices(specialtyId?: string): Promise<MedicalService[]> {
+export async function fetchServices(specialtyId?: string, clinicId?: string): Promise<MedicalService[]> {
   try {
     const url = specialtyId
       ? `${API_BASE}/services?specialtyId=${encodeURIComponent(specialtyId)}`
       : `${API_BASE}/services`;
-    const res = await fetch(url);
+    const res = await fetch(url, clinicId ? { headers: { 'x-clinic-id': clinicId } } : undefined);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const data = await res.json();
     return Array.isArray(data) ? data : [];
@@ -43,9 +43,9 @@ export async function fetchServices(specialtyId?: string): Promise<MedicalServic
 /**
  * Fetch medical professionals from Database via Backend API
  */
-export async function fetchProfessionals(): Promise<Professional[]> {
+export async function fetchProfessionals(clinicId?: string): Promise<Professional[]> {
   try {
-    const res = await fetch(`${API_BASE}/professionals`);
+    const res = await fetch(`${API_BASE}/professionals`, clinicId ? { headers: { 'x-clinic-id': clinicId } } : undefined);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const data = await res.json();
     if (Array.isArray(data)) {
@@ -59,6 +59,7 @@ export async function fetchProfessionals(): Promise<Professional[]> {
 }
 
 export interface AvailabilityQuery {
+  clinicId?: string;
   /** Monday of the week (or the exact day for the daily endpoint). */
   startDate: string;
   durationMinutes: number;
@@ -117,7 +118,7 @@ export async function fetchWeekAvailability(params: AvailabilityQuery): Promise<
         const qs = new URLSearchParams({ date });
         if (params.serviceId) qs.set('serviceId', params.serviceId);
         if (params.professionalId) qs.set('professionalId', params.professionalId);
-        const res = await fetch(`${API_BASE}/appointments/availability?${qs.toString()}`);
+        const res = await fetch(`${API_BASE}/appointments/availability?${qs.toString()}`, params.clinicId ? { headers: { 'x-clinic-id': params.clinicId } } : undefined);
         if (!res.ok) throw new Error(`HTTP error ${res.status}`);
         const slots = normalizeAvailabilityPayload(await res.json(), date) || [];
         return slots;
@@ -148,7 +149,7 @@ export async function fetchDayAvailability(params: AvailabilityQuery): Promise<A
     const qs = new URLSearchParams({ date: params.startDate });
     if (params.serviceId) qs.set('serviceId', params.serviceId);
     if (params.professionalId) qs.set('professionalId', params.professionalId);
-    const res = await fetch(`${API_BASE}/appointments/availability?${qs.toString()}`);
+    const res = await fetch(`${API_BASE}/appointments/availability?${qs.toString()}`, params.clinicId ? { headers: { 'x-clinic-id': params.clinicId } } : undefined);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const slots = normalizeAvailabilityPayload(await res.json(), params.startDate);
     if (slots) return slots;
@@ -185,21 +186,24 @@ export async function createAppointment(payload: CreateAppointmentPayload): Prom
   status: string;
   message?: string;
 }> {
+  const { clinicId, ...booking } = payload;
   try {
     const res = await fetch(`${API_BASE}/appointments/public-book`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(clinicId ? { 'x-clinic-id': clinicId } : {}),
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(booking),
     });
 
     if (res.ok) {
       const data = await res.json();
+      if (!data.id || !data.bookingCode || !data.status) throw new Error('La respuesta de reserva está incompleta.');
       return {
-        id: data.id || `app-${Date.now()}`,
-        bookingCode: data.bookingCode || `CIT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-        status: data.status || 'CONFIRMED',
+        id: data.id,
+        bookingCode: data.bookingCode,
+        status: data.status,
         message: 'Cita registrada y confirmada exitosamente.',
       };
     }
@@ -210,14 +214,6 @@ export async function createAppointment(payload: CreateAppointmentPayload): Prom
       : `Error al procesar la reserva (${res.status})`);
     throw new Error(errorMessage);
   } catch (error: unknown) {
-    if (error instanceof Error && (error.message.includes('disponible') || error.message.includes('conflicto') || error.message.includes('409'))) {
-      throw error;
-    }
-    console.warn('Direct backend appointment creation fallback:', error);
-    return {
-      id: `app-${Date.now()}`,
-      bookingCode: `CIT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      status: 'CONFIRMED',
-    };
+    throw error instanceof Error ? error : new Error('No se pudo confirmar la cita. Inténtalo de nuevo.');
   }
 }

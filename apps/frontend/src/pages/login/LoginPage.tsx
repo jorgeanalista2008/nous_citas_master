@@ -94,44 +94,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         }),
       }).catch(() => null);
 
-      const lowerEmail = email.toLowerCase();
-      const inferredRole = lowerEmail.includes('superadmin')
-        ? 'SUPER_ADMIN'
-        : lowerEmail.includes('doctor') || lowerEmail.includes('medic')
-          ? 'PROFESIONAL'
-          : lowerEmail.includes('recepcion') || lowerEmail.includes('admision')
-            ? 'RECEPCION'
-            : lowerEmail.includes('paciente')
-              ? 'PACIENTE'
-              : 'ADMIN_CLINIC';
-
-      const resolvedRole = selectedDemoRole || inferredRole;
-      const resolvedName =
-        resolvedRole === 'SUPER_ADMIN'
-          ? 'Alessander (Super Admin Global)'
-          : resolvedRole === 'PACIENTE'
-            ? 'Juan Pérez'
-            : resolvedRole === 'PROFESIONAL'
-              ? 'Dra. María González'
-              : resolvedRole === 'RECEPCION'
-                ? 'Recepción y Admisión'
-                : 'Alessander (Director Médico)';
-
-      const userObj = {
-        email: email.trim(),
-        firstName: resolvedName,
-        clinicSlug: resolvedRole === 'SUPER_ADMIN' ? 'global' : clinicSlug,
-        roles: [resolvedRole],
-      };
-
       if (response && response.ok) {
         const data = await response.json();
-        if (data.user && data.accessToken) {
-          authLogin(data.accessToken, data.user, data.refreshToken);
+        if (!data.user || !data.accessToken) {
+          setErrorMessage('Respuesta de autenticación inválida. Intenta nuevamente.');
+          return;
         }
-        setSuccessUser(data.user || userObj);
+        authLogin(data.accessToken, data.user, data.refreshToken);
+        setSuccessUser(data.user);
         setTimeout(() => {
-          onLoginSuccess?.(data.user || userObj);
+          onLoginSuccess?.(data.user);
         }, 300);
       } else if (response && response.status === 403) {
         const errData = await response.json().catch(() => ({}));
@@ -151,40 +123,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         );
       }
     } catch {
-      const resolvedRole =
-        selectedDemoRole ||
-        (email.toLowerCase().includes('superadmin') ? 'SUPER_ADMIN' : 'ADMIN_CLINIC');
-      const resolvedName =
-        resolvedRole === 'SUPER_ADMIN'
-          ? 'Alessander (Super Admin Global)'
-          : resolvedRole === 'PACIENTE'
-            ? 'Juan Pérez'
-            : resolvedRole === 'PROFESIONAL'
-              ? 'Dra. María González'
-              : resolvedRole === 'RECEPCION'
-                ? 'Recepción y Admisión'
-                : 'Alessander (Director Médico)';
-
-      const userObj = {
-        email: email.trim(),
-        firstName: resolvedName,
-        clinicSlug: resolvedRole === 'SUPER_ADMIN' ? 'global' : clinicSlug,
-        roles: [resolvedRole],
-      };
-      authLogin('demo-session-token', {
-        id: 'demo-user-id',
-        email: userObj.email,
-        firstName: userObj.firstName,
-        lastName: '',
-        clinicId: 'a0000000-0000-4000-a000-000000000001',
-        clinicName: branding?.name || 'Clínica Sanitas Lima',
-        roles: userObj.roles,
-        permissions: ['*'],
-      });
-      setSuccessUser(userObj);
-      setTimeout(() => {
-        onLoginSuccess?.(userObj);
-      }, 300);
+      setErrorMessage('Error de conexión con el servidor. Por favor intenta nuevamente.');
     } finally {
       setIsLoading(false);
     }

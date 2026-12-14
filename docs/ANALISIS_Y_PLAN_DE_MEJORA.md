@@ -2,6 +2,8 @@
 
 **Fecha de referencia:** 12 de diciembre de 2026. Análisis basado en revisión de código, documentación existente y esquema local. La interfaz, la API y la conexión a base de datos respondieron durante la instalación; no se realizó una auditoría de seguridad completa, investigación con usuarios ni pruebas funcionales exhaustivas. Las propuestas siguientes requieren validación de producto y, para datos reales, revisión técnica y normativa aplicable al país.
 
+**Avance del 13 de diciembre:** se eliminó la sesión ficticia ante errores, se deshabilitaron los pagos en línea simulados y sus webhooks, y la reserva pública ofrece pago en recepción. Las filas siguientes conservan los hallazgos de la revisión original; la integración segura de una pasarela real y las demás tareas siguen pendientes.
+
 ## 1. Objetivo de producto
 
 Convertir la base actual, centrada en un centro peruano de fisioterapia, en una plataforma que pueda configurarse para consultorios individuales, clínicas con varias especialidades y redes con varias sedes. Mantener una experiencia sencilla para quien solo necesita agenda y recepción, con capacidades clínicas y administrativas activables cuando aporten valor.

@@ -30,6 +30,8 @@ import {
   validatePatientForm,
 } from './index';
 import { StickyBookingSidebar } from './StickyBookingSidebar';
+import { useClinicBranding } from '../../context/ClinicBrandingContext';
+import { useAuth } from '../../context/AuthContext';
 import type { PatientLookupMatch } from '../../services/api';
 import {
   APPOINTMENT_TOTAL_STEPS,
@@ -54,12 +56,17 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
   preselectedSpecialtyId,
   preselectedServiceId,
 }) => {
+  const { branding, tenantSlug, isLoading: brandingLoading } = useClinicBranding();
+  const { user, isAuthenticated, activeRole, isLoading: authLoading } = useAuth();
+  const bookingClinicId = tenantSlug ? branding?.id : isAuthenticated && activeRole === 'PACIENTE' ? user?.clinicId : undefined;
   const [step, setStep] = useState<number>(1);
 
   // Live Database State
   const [specialtiesList, setSpecialtiesList] = useState<Specialty[]>([]);
   const [servicesList, setServicesList] = useState<MedicalService[]>([]);
   const [professionalsList, setProfessionalsList] = useState<Professional[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
 
   // Booking State (Step 1)
   const [selectedSpecialty, setSelectedSpecialty] = useState<Specialty | null>(null);
@@ -89,7 +96,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
   const [consentSubmitAttempted, setConsentSubmitAttempted] = useState<boolean>(false);
 
   // Payment Selection (Step 5)
-  const [paymentMethod, setPaymentMethod] = useState<'CLINICA' | 'TARJETA'>('TARJETA');
+  const [paymentMethod, setPaymentMethod] = useState<'CLINICA' | 'TARJETA'>('CLINICA');
   const [onlineSubMethod, setOnlineSubMethod] = useState<OnlinePaymentMethodId>('CARD');
   const [cardValues, setCardValues] = useState<CardPaymentFormValues>({
     cardNumber: '',
@@ -120,13 +127,16 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
 
   // Fetch from backend
   useEffect(() => {
+    if (authLoading || (tenantSlug && (brandingLoading || !branding?.id))) return;
     let isMounted = true;
     async function loadData() {
+      setCatalogLoading(true);
+      setCatalogError(null);
       try {
         const [specs, servs, profs] = await Promise.all([
-          fetchSpecialties(),
-          fetchServices(),
-          fetchProfessionals(),
+          fetchSpecialties(bookingClinicId),
+          fetchServices(undefined, bookingClinicId),
+          fetchProfessionals(bookingClinicId),
         ]);
         if (!isMounted) return;
         if (specs?.length) {
@@ -168,13 +178,16 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
         if (profs?.length) setProfessionalsList(profs);
       } catch (err) {
         console.warn('No se pudo cargar el catálogo desde la API:', err);
+        if (isMounted) setCatalogError('No se pudo cargar el catálogo. Actualiza la página para volver a intentarlo.');
+      } finally {
+        if (isMounted) setCatalogLoading(false);
       }
     }
     loadData();
     return () => {
       isMounted = false;
     };
-  }, [preselectedSpecialtyId, preselectedServiceId]);
+  }, [preselectedSpecialtyId, preselectedServiceId, tenantSlug, brandingLoading, branding?.id, bookingClinicId, authLoading]);
 
   // Selection is stored as an id (ANY_AVAILABLE_PROFESSIONAL_ID = auto-assign).
   const manualProfessionalId =
@@ -324,6 +337,10 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
 
     // Paso 5: Pago y Confirmación de reserva
     if (step === 5) {
+      if (paymentMethod !== 'CLINICA') {
+        setFormError('El pago en línea no está disponible. Paga en recepción.');
+        return;
+      }
       setIsSubmitting(true);
       try {
         const matchedProfessionalForService =
@@ -335,6 +352,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
           ) || professionalsList[0];
 
         const appointmentRes = await createAppointment({
+          clinicId: bookingClinicId,
           professionalId:
             manualProfessionalId ||
             matchedProfessionalForService?.id ||
@@ -391,7 +409,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
 
   const handleAddToGoogleCalendar = () => {
     const title = encodeURIComponent(
-      `Cita Médica: ${selectedService?.name || 'Consulta Médica'} - VitalSalud`,
+      `Cita: ${selectedService?.name || 'Consulta'}`,
     );
     const details = encodeURIComponent(
       `Código de Reserva: ${bookingCode}\n` +
@@ -399,15 +417,22 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       `Servicio: ${selectedService?.name || 'Consulta Médica'}\n` +
       `Profesional: ${scheduleProfessional?.name || 'Médico Asignado'}\n` +
       `Paciente: ${patientFirstName || 'Paciente'} ${patientLastName || ''} (${patientDocType || 'DNI'}: ${patientDocNumber || ''})\n` +
-      `Sede: Av. Javier Prado Este 2465, San Isidro, Lima\n\n` +
-      `Por favor presentarse 15 minutos antes de la hora programada para el control de triaje.`,
+      `Centro: ${branding?.name || 'Consultar con el centro'}`,
     );
-    const location = encodeURIComponent('VitalSalud - Av. Javier Prado Este 2465, San Isidro, Lima');
+    const location = encodeURIComponent(branding?.address || branding?.name || '');
 
     let datesParam = '';
-    if (selectedDate) {
-      const cleanDate = selectedDate.replace(/-/g, '');
-      datesParam = `&dates=${cleanDate}T153000Z/${cleanDate}T163000Z`;
+    const timeMatch = selectedTime.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+    if (selectedDate && timeMatch) {
+      let hour = Number(timeMatch[1]);
+      const period = timeMatch[3]?.toUpperCase();
+      if (period) hour = (hour % 12) + (period === 'PM' ? 12 : 0);
+      const start = new Date(`${selectedDate}T${String(hour).padStart(2, '0')}:${timeMatch[2]}:00`);
+      const end = new Date(start.getTime() + (selectedService?.durationMinutes || 30) * 60_000);
+      if (!Number.isNaN(start.getTime())) {
+        const local = (date: Date) => `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}T${String(date.getHours()).padStart(2, '0')}${String(date.getMinutes()).padStart(2, '0')}00`;
+        datesParam = `&dates=${local(start)}/${local(end)}`;
+      }
     }
 
     const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}${datesParam}`;
@@ -486,24 +511,33 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
         )}
 
         {/* Content Body based on step */}
-        <div className={`wizard-content${step <= 2 ? ' wizard-content--flush' : ''}`}>
-          <div className={step <= 3 ? 'apx-split-layout' : ''}>
-            <div className={step <= 3 ? 'apx-split-main' : ''}>
+        <div className={`wizard-content${step <= 2 ? ' wizard-content--flush' : ''}${step === 4 || step === 5 ? ' wizard-content--with-summary' : ''}`}>
+          {step <= 3 && <div className="apx-split-layout">
+            <div className="apx-split-main">
               {/* PASO 1: Especialidad, Servicio y Profesional */}
               {step === 1 && (
                 <AppointmentSelectionStep
                   specialties={specialtiesList}
                   services={servicesList}
                   professionals={professionalsList}
+                  isLoading={catalogLoading}
+                  error={catalogError}
                   selectedSpecialtyId={selectedSpecialty?.id ?? null}
                   selectedServiceId={selectedService?.id ?? null}
                   selectedProfessionalId={selectedProfessionalId}
                   onSelectSpecialty={(specialty) => {
                     setSelectedSpecialty(specialty);
                     setSelectedService(null);
+                    setSelectedTime('');
                   }}
-                  onSelectService={setSelectedService}
-                  onSelectProfessional={setSelectedProfessionalId}
+                  onSelectService={(service) => {
+                    setSelectedService(service);
+                    setSelectedTime('');
+                  }}
+                  onSelectProfessional={(professionalId) => {
+                    setSelectedProfessionalId(professionalId);
+                    setSelectedTime('');
+                  }}
                 />
               )}
 
@@ -514,9 +548,14 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
                   service={scheduleService}
                   professional={scheduleProfessional}
                   professionalId={manualProfessionalId ?? undefined}
+                  clinicId={bookingClinicId}
+                  location={branding?.name || 'Consultar con el centro'}
                   selectedDate={selectedDate}
                   selectedTime={selectedTime}
-                  onSelectDate={setSelectedDate}
+                  onSelectDate={(date) => {
+                    if (date !== selectedDate) setSelectedTime('');
+                    setSelectedDate(date);
+                  }}
                   onSelectTime={setSelectedTime}
                   onEdit={() => setStep(1)}
                 />
@@ -548,9 +587,11 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
                 autoAssignProfessional={autoAssignProfessional}
                 selectedDate={selectedDate}
                 selectedTime={selectedTime}
+                patientName={`${patientFirstName} ${patientLastName}`}
+                clinicName={branding?.name}
               />
             )}
-          </div>
+          </div>}
 
           {/* PASO 4: Revisión de la cita + Políticas integradas */}
           {step === 4 && (
@@ -562,6 +603,8 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               date={selectedDate}
               time={selectedTime}
               patient={reviewPatient}
+              location={branding?.name || 'Consultar con el centro'}
+              locationAddress={branding?.address || ''}
               cancellationAccepted={acceptCancellationPolicy}
               privacyAccepted={acceptDataProtection}
               onCancellationToggle={() => {
@@ -595,7 +638,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               transferValues={transferValues}
               onTransferChange={setTransferValues}
               price={selectedService?.price ?? 150}
-              currency={selectedService?.currency === 'USD' ? 'USD' : 'PEN'}
+              currency={selectedService?.currency || 'PEN'}
               specialtyName={scheduleSpecialty?.name ?? 'Traumatología y Ortopedia'}
               serviceName={scheduleService?.name ?? 'Consulta Médica Traumatológica'}
               durationLabel={
@@ -606,14 +649,14 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               professionalName={
                 selectedProfessionalRecord
                   ? `${selectedProfessionalRecord.firstName} ${selectedProfessionalRecord.lastName}`
-                  : 'Dr. Carlos Mendoza Ruiz'
+                  : 'Primer profesional disponible'
               }
-              professionalLicense={selectedProfessionalRecord?.licenseNumber ?? 'CMP-51294'}
+              professionalLicense={selectedProfessionalRecord?.licenseNumber || ''}
               professionalPhotoUrl={selectedProfessionalRecord?.avatarUrl ?? null}
               dateLabel={selectedDate ? formatLongDate(selectedDate) : 'Jueves, 24 de septiembre de 2026'}
               timeRangeLabel={selectedTime ? `${selectedTime} hrs` : '05:30 PM – 06:00 PM'}
-              location="Sede San Isidro"
-              locationAddress="Av. Emilio Cavenecia 225, San Isidro, Lima"
+              location={branding?.name || 'Consultar con el centro'}
+              locationAddress={branding?.address || ''}
               patientName={
                 patientFirstName || patientLastName
                   ? `${patientFirstName} ${patientLastName}`.trim()
@@ -621,10 +664,20 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               }
               isProcessing={isSubmitting}
               onEditBooking={() => handleEditStep(4)}
-              onTimerExpired={() => {
-                setFormError('El tiempo para completar la reserva ha vencido. Por favor selecciona tu horario nuevamente.');
-                setStep(2);
-              }}
+            />
+          )}
+
+          {(step === 4 || step === 5) && (
+            <StickyBookingSidebar
+              step={step}
+              specialty={selectedSpecialty}
+              service={selectedService}
+              professionalRecord={selectedProfessionalRecord}
+              autoAssignProfessional={autoAssignProfessional}
+              selectedDate={selectedDate}
+              selectedTime={selectedTime}
+              patientName={`${patientFirstName} ${patientLastName}`}
+              clinicName={branding?.name}
             />
           )}
 
@@ -638,7 +691,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               </div>
               <h2>¡Tu Cita ha sido Reservada con Éxito!</h2>
               <p style={{ color: 'var(--slate-300)', marginTop: '0.5rem' }}>
-                Hemos enviado un correo de confirmación a <strong>{patientEmail || 'tu correo registrado'}</strong> con todos los detalles.
+                Conserva el código de tu reserva. Si necesitas asistencia, contacta con el centro de atención.
               </p>
 
               <div className="booking-code-card">
@@ -743,20 +796,21 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
           specialtyName={selectedSpecialty?.name || 'Traumatología y Ortopedia'}
           serviceName={selectedService?.name || 'Consulta Médica Traumatológica'}
           servicePrice={selectedService?.price ?? 150}
+          serviceCurrency={selectedService?.currency || 'PEN'}
           serviceDuration={selectedService?.durationMinutes ?? 30}
-          doctorName={scheduleProfessional?.name || 'Dr. Carlos Mendoza Ruiz'}
-          doctorLicense={scheduleProfessional?.licenseNumber || 'CMP-48291 • RNE-24190'}
-          appointmentDate={selectedDate || '2026-11-21'}
-          appointmentTime={selectedTime || '10:30 hrs'}
-          patientName={`${patientFirstName || 'Luis'} ${patientLastName || 'Fernández'}`.trim()}
+          doctorName={scheduleProfessional?.name || 'Primer profesional disponible'}
+          doctorLicense={scheduleProfessional?.licenseNumber || ''}
+          appointmentDate={selectedDate}
+          appointmentTime={selectedTime}
+          patientName={`${patientFirstName} ${patientLastName}`.trim()}
           patientDocType={patientDocType || 'DNI'}
-          patientDocNumber={patientDocNumber || '08502322'}
-          patientPhone={patientPhone || '+51 987 654 321'}
-          patientEmail={patientEmail || 'arsrq@gmail.com'}
+          patientDocNumber={patientDocNumber}
+          patientPhone={patientPhone}
+          patientEmail={patientEmail}
           paymentMethod={paymentMethod}
           paymentSubMethod={paymentMethod === 'TARJETA' ? onlineSubMethod : undefined}
-          location="Sede San Isidro"
-          locationAddress="Av. Javier Prado Este 2465, San Isidro, Lima"
+          location={branding?.name || 'Consultar con el centro'}
+          locationAddress={branding?.address || ''}
         />
       )}
     </div>

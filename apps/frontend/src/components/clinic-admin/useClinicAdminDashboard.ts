@@ -23,8 +23,11 @@ export function useClinicAdminDashboard() {
   const [viewMode, setViewMode] = useState<DirectorViewMode>('overview');
   const [team, setTeam] = useState<ProfessionalStatusItem[]>(INITIAL_FALLBACK_TEAM);
   const [appointments, setAppointments] = useState<ClinicAppointmentItem[]>(INITIAL_FALLBACK_APPOINTMENTS);
-  const [criticalStockCount, setCriticalStockCount] = useState<number>(0);
+  const [criticalStockCount, setCriticalStockCount] = useState<number | null>(null);
+  const [appointmentsAvailable, setAppointmentsAvailable] = useState(false);
   const [todayRevenue, setTodayRevenue] = useState<number>(0);
+  const [cashState, setCashState] = useState<'loading' | 'unavailable' | 'none' | 'open' | 'closed'>('loading');
+  const [cashMovementCount, setCashMovementCount] = useState<number | null>(null);
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<ClinicScheduleFilter>('all');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -63,9 +66,9 @@ export function useClinicAdminDashboard() {
               specialty: p.specialtyName || 'Medicina General',
               room: p.roomNumber ? `Cons. ${p.roomNumber}` : 'Cons. 101',
               liveStatus: p.isAvailable ? 'available' : 'in_consultation',
-              bookedSlots: 4,
-              totalSlots: 8,
-              revenueToday: 320,
+              bookedSlots: 0,
+              totalSlots: 0,
+              revenueToday: 0,
             };
           });
           setTeam(mappedTeam);
@@ -78,14 +81,15 @@ export function useClinicAdminDashboard() {
 
       if (aptRes.ok) {
         const aptData = await aptRes.json();
+        setAppointmentsAvailable(Array.isArray(aptData));
         if (Array.isArray(aptData) && aptData.length > 0) {
           const mappedApts: ClinicAppointmentItem[] = aptData.map((a) => {
-            const price = Number(a.servicePrice || a.price || 80);
+            const price = a.quotedServicePrice == null ? null : Number(a.quotedServicePrice);
             return {
               id: a.id,
               time: a.startTime ? a.startTime.slice(0, 5) : '09:00',
               patient: a.patientName || `${a.patientFirstName || ''} ${a.patientLastName || ''}`.trim() || 'Paciente',
-              dni: a.patientDni || a.patientNationalId || '70000000',
+              dni: a.patientDni || a.patientNationalId || '',
               doctor: a.professionalName || 'Dr. Médico',
               specialty: a.specialtyName || 'Fisioterapia y Rehabilitación',
               service: a.serviceName || 'Consulta Médica',
@@ -97,8 +101,8 @@ export function useClinicAdminDashboard() {
                   : a.status === 'pending'
                     ? 'waiting'
                     : 'confirmed') as ClinicAppointmentItem['status'],
-              priceAmount: price,
-              priceLabel: `S/ ${price.toFixed(2)}`,
+              priceAmount: price ?? 0,
+              priceLabel: price == null || !a.quotedServiceCurrency ? 'Importe no disponible' : `${a.quotedServiceCurrency} ${price.toFixed(2)}`,
               paid: Boolean(a.paymentStatus === 'paid' || a.isPaid),
             };
           });
@@ -107,6 +111,7 @@ export function useClinicAdminDashboard() {
           setAppointments(INITIAL_FALLBACK_APPOINTMENTS);
         }
       } else {
+        setAppointmentsAvailable(false);
         setAppointments(INITIAL_FALLBACK_APPOINTMENTS);
       }
 
@@ -115,15 +120,26 @@ export function useClinicAdminDashboard() {
         if (Array.isArray(alertData)) {
           setCriticalStockCount(alertData.length);
         }
-      }
+      } else setCriticalStockCount(null);
 
       if (cashRes.ok) {
-        const cashData = await cashRes.json();
-        if (cashData && cashData.totalIncome != null) {
-          setTodayRevenue(Number(cashData.totalIncome));
+        const cashText = await cashRes.text();
+        let cashData: { register?: { status?: string }; movements?: unknown[]; totalIncome?: number } | null | undefined;
+        try { cashData = cashText.trim() ? JSON.parse(cashText) : null; } catch { cashData = undefined; }
+        if ((cashData?.register?.status === 'open' || cashData?.register?.status === 'closed') && Array.isArray(cashData.movements)) {
+          setCashState(cashData.register.status === 'open' ? 'open' : 'closed');
+          setCashMovementCount(cashData.movements.length);
+          if (cashData.totalIncome != null) setTodayRevenue(Number(cashData.totalIncome));
+        } else if (cashData === null) {
+          setCashState('none'); setCashMovementCount(null);
+        } else {
+          setCashState('unavailable'); setCashMovementCount(null);
         }
-      }
+      } else { setCashState('unavailable'); setCashMovementCount(null); }
     } catch {
+      setAppointmentsAvailable(false);
+      setCashState('unavailable'); setCashMovementCount(null);
+      setCriticalStockCount(null);
       setTeam(INITIAL_FALLBACK_TEAM);
       setAppointments(INITIAL_FALLBACK_APPOINTMENTS);
     } finally {
@@ -136,27 +152,30 @@ export function useClinicAdminDashboard() {
   }, [loadDashboardData]);
 
   const metrics = useMemo(() => {
-    const totalBooked = team.reduce((acc, p) => acc + p.bookedSlots, 0);
+    const totalBooked = appointments.length;
     const totalCapacity = team.reduce((acc, p) => acc + p.totalSlots, 0);
     const occupancyRate = totalCapacity > 0 ? Math.round((totalBooked / totalCapacity) * 1000) / 10 : 0;
     const unpaidCount = appointments.filter((a) => !a.paid).length;
     const activeRooms = team.length;
 
     return {
-      totalRevenueToday: todayRevenue > 0 ? todayRevenue : team.reduce((acc, p) => acc + p.revenueToday, 0),
+      totalRevenueToday: todayRevenue,
+      cashState,
+      cashMovementCount,
       occupancyRate,
       totalBooked,
+      appointmentsAvailable,
       totalCapacity,
       activeRooms,
       unpaidCount,
       criticalStockAlerts: criticalStockCount,
     };
-  }, [team, appointments, todayRevenue, criticalStockCount]);
+  }, [team, appointments, todayRevenue, criticalStockCount, appointmentsAvailable, cashState, cashMovementCount]);
 
   const alerts: OperationalAlert[] = useMemo(() => {
     const list: OperationalAlert[] = [];
 
-    if (criticalStockCount > 0) {
+    if (criticalStockCount != null && criticalStockCount > 0) {
       list.push({
         id: 'alert-stock',
         severity: 'high',
@@ -167,28 +186,8 @@ export function useClinicAdminDashboard() {
       });
     }
 
-    if (metrics.unpaidCount > 0) {
-      list.push({
-        id: 'alert-unpaid',
-        severity: 'medium',
-        title: `${metrics.unpaidCount} cita(s) pendiente(s) de cobro`,
-        detail: 'Liquidación pendiente en caja de recepción antes del cierre de turno.',
-        actionLabel: 'Ir a Caja',
-        targetView: 'cash-register',
-      });
-    }
-
-    list.push({
-      id: 'alert-reminders',
-      severity: 'info',
-      title: 'Recordatorios de citas listos',
-      detail: 'Sistema de notificaciones Brevo y WhatsApp preparado para los siguientes turnos.',
-      actionLabel: 'Revisar',
-      targetView: 'communications',
-    });
-
     return list;
-  }, [criticalStockCount, metrics.unpaidCount]);
+  }, [criticalStockCount]);
 
   const filteredAppointments = useMemo(() => {
     const q = searchFilter.trim().toLowerCase();

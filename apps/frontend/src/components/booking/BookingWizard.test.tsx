@@ -81,7 +81,7 @@ describe('BookingWizard (Streamlined 5-Step Booking Flow)', { timeout: 15000 }, 
     fireEvent.click(nextBtn);
 
     // Step 2: Date and Time
-    expect(screen.getByRole('heading', { name: /4\. Elige el día y horario de tu cita/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /2\. Elige fecha y hora/i })).toBeInTheDocument();
     expect(screen.getByText(/Paso 2 de 6/i)).toBeInTheDocument();
     await clickFirstAvailableDay();
     await clickFirstAvailableSlot();
@@ -143,7 +143,7 @@ describe('BookingWizard (Streamlined 5-Step Booking Flow)', { timeout: 15000 }, 
 
     // Step 4 — Review & Policies
     expect(screen.getByRole('heading', { name: /4\. Revisa tu reserva y acepta las políticas/i })).toBeInTheDocument();
-    expect(screen.getByText('Luis Fernandez')).toBeInTheDocument();
+    expect(screen.getAllByText('Luis Fernandez').length).toBeGreaterThan(0);
     expect(screen.getByText('DNI: 08502322')).toBeInTheDocument();
 
     const continueBtn = screen.getByRole('button', { name: /Continuar al pago/i });
@@ -160,11 +160,11 @@ describe('BookingWizard (Streamlined 5-Step Booking Flow)', { timeout: 15000 }, 
 
     // Advance to payment (Step 5)
     fireEvent.click(continueBtn);
-    expect(screen.getByRole('heading', { name: /5\. Completa tu pago/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /5\. Confirma tu reserva/i })).toBeInTheDocument();
     expect(screen.getByText(/Paso 5 de 6/i)).toBeInTheDocument();
   });
 
-  it('allows toggling between online payment and clinic reception on Step 5', async () => {
+  it('offers payment in reception and disables online payment on Step 5', async () => {
     render(<BookingWizard onBackToHome={vi.fn()} />);
 
     await completeStepOneAndTwo();
@@ -176,13 +176,8 @@ describe('BookingWizard (Streamlined 5-Step Booking Flow)', { timeout: 15000 }, 
     fireEvent.click(screen.getByRole('button', { name: /Continuar al pago/i }));
 
     // Step 5: Checkout
-    expect(screen.getByRole('heading', { name: /5\. Completa tu pago/i })).toBeInTheDocument();
-    expect(screen.getByText('Tarjeta de crédito o débito')).toBeInTheDocument();
-
-    // Switch to Clinic
-    const clinicBtn = screen.getByRole('radio', { name: /Pago en Recepción/i });
-    fireEvent.click(clinicBtn);
-
+    expect(screen.getByRole('radio', { name: /Pago en línea no disponible/i })).toBeDisabled();
+    expect(screen.queryByLabelText(/Número de tarjeta/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /5\. Confirma tu reserva/i })).toBeInTheDocument();
     expect(screen.getByText('Pago directo en recepción')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Confirmar mi reserva/i })).toBeInTheDocument();
@@ -205,6 +200,6 @@ describe('BookingWizard (Streamlined 5-Step Booking Flow)', { timeout: 15000 }, 
 
     // Back to Step 4
     expect(screen.getByRole('heading', { name: /4\. Revisa tu reserva y acepta las políticas/i })).toBeInTheDocument();
-    expect(screen.getByText('Luis Fernandez')).toBeInTheDocument();
+    expect(screen.getAllByText('Luis Fernandez').length).toBeGreaterThan(0);
   });
 });

@@ -86,7 +86,7 @@ export function buildServiceCards(services: MedicalService[]): ServiceCardModel[
         name: service.name,
         description: service.description ?? '',
         price: service.price ?? 0,
-        currency: service.currency === 'USD' ? 'USD' : 'PEN',
+        currency: service.currency || 'PEN',
         durationMinutes: service.durationMinutes,
         imageUrl: entry.imageUrl,
         isPopular: entry.isPopular,
@@ -98,7 +98,7 @@ export function buildServiceCards(services: MedicalService[]): ServiceCardModel[
 
 /** "S/ 120.00" from the service price + currency (single formatting rule, Soles peruanos por defecto). */
 export function formatPriceLabel(price: number, currency = 'PEN'): string {
-  const prefix = currency === 'USD' ? '$' : 'S/';
+  const prefix = currency === 'PEN' ? 'S/' : currency;
   return `${prefix} ${price.toFixed(2)}`;
 }
 

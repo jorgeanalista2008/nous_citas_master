@@ -66,7 +66,7 @@ export const OnlineTransferForm: React.FC<OnlineTransferFormProps> = ({
       <div className="apx-transfer-form__header">
         <h4 className="apx-transfer-form__title">Cuentas bancarias de la clínica</h4>
         <p className="apx-transfer-form__desc">
-          Transfiere exactamente <strong>{currency === 'USD' ? '$' : 'S/'} {price.toFixed(2)}</strong> a cualquiera de nuestras cuentas oficiales.
+          Transfiere exactamente <strong>{currency === 'USD' ? '$' : currency === 'PEN' ? 'S/' : currency} {price.toFixed(2)}</strong> a cualquiera de nuestras cuentas oficiales.
         </p>
       </div>
 

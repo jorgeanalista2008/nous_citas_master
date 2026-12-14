@@ -70,7 +70,7 @@ export const OnlinePlinForm: React.FC<OnlinePlinFormProps> = ({
           <div className="apx-wallet-qr-amount">
             Monto a plinear:{' '}
             <strong>
-              {currency === 'USD' ? '$' : 'S/'} {price.toFixed(2)}
+              {currency === 'USD' ? '$' : currency === 'PEN' ? 'S/' : currency} {price.toFixed(2)}
             </strong>
           </div>
         </div>

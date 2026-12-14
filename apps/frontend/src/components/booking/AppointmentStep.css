@@ -6,13 +6,13 @@
 
 :root {
   /* Brand: verde petróleo + turquesa clínico */
-  --apx-primary: #0f5c50;
-  --apx-primary-dark: #0a4139;
-  --apx-primary-darker: #072e29;
-  --apx-accent: #0d9488;
-  --apx-accent-strong: #0f766e;
-  --apx-accent-soft: #eefbf7;
-  --apx-accent-border: #cdeee6;
+  --apx-primary: #18596a;
+  --apx-primary-dark: #124554;
+  --apx-primary-darker: #103946;
+  --apx-accent: #18596a;
+  --apx-accent-strong: #124554;
+  --apx-accent-soft: #edf5f6;
+  --apx-accent-border: #b8d1d6;
 
   /* Neutrales / superficie */
   --apx-surface: #ffffff;
@@ -26,12 +26,12 @@
   --apx-border-strong: #d3dce6;
 
   /* Forma y profundidad */
-  --apx-radius-xl: 22px;
-  --apx-radius-lg: 18px;
-  --apx-radius-md: 13px;
-  --apx-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --apx-shadow-md: 0 16px 30px -22px rgba(15, 23, 42, 0.28);
-  --apx-shadow-lg: 0 24px 48px -30px rgba(7, 46, 41, 0.45);
+  --apx-radius-xl: 10px;
+  --apx-radius-lg: 8px;
+  --apx-radius-md: 6px;
+  --apx-shadow-sm: none;
+  --apx-shadow-md: none;
+  --apx-shadow-lg: none;
   --apx-ring: rgba(13, 148, 136, 0.32);
   --apx-focus: 2px solid var(--apx-accent);
 }
@@ -106,12 +106,7 @@
   height: 46px;
   border-radius: 15px;
   color: #ffffff;
-  background: linear-gradient(
-    150deg,
-    var(--apx-accent) 0%,
-    var(--apx-primary) 62%,
-    var(--apx-primary-dark) 100%
-  );
+  background: #ffffff;
   box-shadow: 0 12px 24px -14px rgba(7, 46, 41, 0.85);
 }
 
@@ -171,7 +166,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--apx-accent) 0%, var(--apx-primary) 100%);
+  background: #ffffff;
   transition: width 420ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -181,7 +176,7 @@
 .apx-stepper {
   padding: 0.75rem 1.5rem 0.75rem;
   border-bottom: 1px solid var(--apx-border);
-  background: linear-gradient(180deg, #fbfdfc 0%, var(--apx-surface) 100%);
+  background: #fbfdfc;
 }
 
 .apx-stepper__list {
@@ -217,7 +212,7 @@
 }
 
 .apx-stepper__item.is-done::before {
-  background: linear-gradient(90deg, var(--apx-accent) 0%, #a5ded5 100%);
+  background: #a5ded5;
 }
 
 .apx-stepper__marker {
@@ -470,7 +465,7 @@
   display: block;
   height: 115px;
   overflow: hidden;
-  background: linear-gradient(135deg, #eef4f6 0%, #e3eef1 100%);
+  background: #eef4f6;
 }
 
 .apx-card__image {
@@ -488,12 +483,7 @@
 .apx-card__media-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(7, 46, 41, 0.34) 0%,
-    rgba(7, 46, 41, 0.08) 42%,
-    rgba(7, 46, 41, 0.3) 100%
-  );
+  background: rgba(7, 46, 41, 0.34);
 }
 
 .apx-card__media-top {
@@ -648,7 +638,7 @@
   height: 330px;
   border: 1.5px solid var(--apx-border);
   border-radius: var(--apx-radius-lg);
-  background: linear-gradient(100deg, #f4f7fa 30%, #eaf0f4 50%, #f4f7fa 70%);
+  background: #f4f7fa;
   background-size: 200% 100%;
   animation: apxShimmer 1.4s linear infinite;
 }
@@ -796,12 +786,7 @@
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  background: linear-gradient(
-    135deg,
-    var(--apx-accent-strong) 0%,
-    var(--apx-primary) 62%,
-    var(--apx-primary-dark) 100%
-  );
+  background: #ffffff;
   box-shadow: 0 14px 28px -16px rgba(15, 92, 80, 0.9);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease,
     background 180ms ease;
@@ -1010,7 +995,7 @@
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--apx-accent-strong) 0%, var(--apx-primary) 100%);
+  background: #ffffff;
   box-shadow: 0 12px 24px -14px rgba(15, 92, 80, 0.9);
   transition: transform 170ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1101,7 +1086,7 @@
   padding: 1.15rem 1.35rem;
   border: 1.5px solid var(--apx-border);
   border-radius: var(--apx-radius-lg);
-  background: linear-gradient(100deg, #ffffff 42%, #f1f8f6 100%);
+  background: #ffffff;
   box-shadow: var(--apx-shadow-sm);
 }
 
@@ -1117,8 +1102,8 @@
   height: 100%;
   object-fit: cover;
   opacity: 0.42;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 58%, #000 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 58%, #000 100%);
+  mask-image: transparent;
+  -webkit-mask-image: transparent;
 }
 
 .apx-selected__icon {
@@ -1131,20 +1116,20 @@
   height: 54px;
   border-radius: 16px;
   color: #ffffff;
-  background: linear-gradient(150deg, var(--apx-accent) 0%, var(--apx-primary) 100%);
+  background: #ffffff;
   box-shadow: 0 12px 24px -14px rgba(7, 46, 41, 0.9);
 }
 
 .apx-selected--blue .apx-selected__icon {
-  background: linear-gradient(150deg, #4c82c4 0%, #2563a8 100%);
+  background: #4c82c4;
 }
 
 .apx-selected--amber .apx-selected__icon {
-  background: linear-gradient(150deg, #d79440 0%, #b26a17 100%);
+  background: #d79440;
 }
 
 .apx-selected--green .apx-selected__icon {
-  background: linear-gradient(150deg, #49a06b 0%, #2f7d4f 100%);
+  background: #49a06b;
 }
 
 .apx-selected__text {
@@ -1350,7 +1335,7 @@
   display: block;
   height: 115px;
   overflow: hidden;
-  background: linear-gradient(135deg, #eef4f6 0%, #e3eef1 100%);
+  background: #eef4f6;
 }
 
 .apx-service__image {
@@ -1492,7 +1477,7 @@
   padding: 1.4rem 1.25rem;
   border: 1.5px solid var(--apx-accent-border);
   border-radius: var(--apx-radius-lg);
-  background: linear-gradient(180deg, #f2fbf8 0%, #ffffff 100%);
+  background: #f2fbf8;
   box-shadow: var(--apx-shadow-sm);
 }
 
@@ -1659,14 +1644,14 @@
   display: block;
   height: 112px;
   overflow: hidden;
-  background: linear-gradient(135deg, #eef4f6 0%, #e3eef1 100%);
+  background: #eef4f6;
 }
 
 .apx-pro__media::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 60%, rgba(15, 23, 42, 0.25) 100%);
+  background: transparent;
   pointer-events: none;
 }
 
@@ -1692,7 +1677,7 @@
   font-size: 1.8rem;
   font-weight: 700;
   color: #0d9488;
-  background: linear-gradient(150deg, #eefbf7 0%, #ddefeb 100%);
+  background: #eefbf7;
 }
 
 .apx-pro__check {
@@ -1835,7 +1820,7 @@
 
 .apx-pro.is-selected .apx-pro__cta {
   border-color: transparent;
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  background: #0d9488;
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
 }
@@ -1843,7 +1828,7 @@
 /* Auto-assignment variant */
 .apx-pro--any {
   border-color: #ccfbf1;
-  background: linear-gradient(180deg, #f7fdfc 0%, #ffffff 55%);
+  background: #f7fdfc;
 }
 
 .apx-pro--any:hover {
@@ -1855,7 +1840,7 @@
   display: grid;
   place-items: center;
   height: 112px;
-  background: linear-gradient(145deg, #e6f9f4 0%, #d5f2eb 100%);
+  background: #e6f9f4;
 }
 
 .apx-pro__any-icon {
@@ -2231,7 +2216,7 @@
 
 .apx-day.is-selected {
   color: #fff;
-  background: linear-gradient(160deg, var(--apx-primary) 0%, var(--apx-primary-dark) 100%);
+  background: #ffffff;
   border-color: var(--apx-primary-dark);
   box-shadow: var(--apx-shadow-md);
 }
@@ -2330,7 +2315,7 @@
   flex-direction: column;
   gap: 0.85rem;
   padding: 1.15rem 1.25rem;
-  background: linear-gradient(180deg, #fbfefd 0%, var(--apx-surface) 42%);
+  background: #fbfefd;
   border: 1px solid var(--apx-border);
   border-radius: var(--apx-radius-xl);
   box-shadow: var(--apx-shadow-sm);
@@ -2812,7 +2797,7 @@
 
 .apx-slot.is-selected {
   color: #ffffff;
-  background: linear-gradient(145deg, #0f766e 0%, #0d9488 100%);
+  background: #0f766e;
   border-color: #115e59;
   box-shadow: 0 4px 14px rgba(15, 118, 110, 0.35);
   cursor: pointer;
@@ -3606,7 +3591,7 @@
 
 .apx-review-block.is-incomplete {
   border-color: #fde68a;
-  background: linear-gradient(180deg, #fffdfa 0%, #fdf8f1 100%);
+  background: #fffdfa;
 }
 
 .apx-review-block__icon {
@@ -3829,7 +3814,7 @@
   padding: 1.2rem 1.35rem;
   border: 1.5px solid #86efac;
   border-radius: 16px;
-  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  background: #f0fdf4;
   box-shadow: 0 2px 10px rgba(16, 185, 129, 0.08);
 }
 
@@ -4028,7 +4013,7 @@
   font-size: 0.94rem;
   font-weight: 700;
   color: #ffffff;
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  background: #0d9488;
   border: 0;
   border-radius: 14px;
   cursor: pointer;
@@ -7387,7 +7372,7 @@
 /* Total Box */
 .apx-summary-card__total-box {
   padding: 1.05rem 1.25rem;
-  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  background: #f0fdf4;
   border: 1.5px solid #86efac;
   border-radius: 14px;
   display: flex;
@@ -7772,7 +7757,7 @@
 
 .apx-consent-checkbox-card.is-checked {
   border-color: #86efac;
-  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  background: #f0fdf4;
   box-shadow: 0 2px 10px rgba(16, 185, 129, 0.08);
 }
 
@@ -8432,3 +8417,19 @@
   cursor: not-allowed;
   text-decoration: line-through;
 }
+
+/* Appointment summary shown throughout the booking flow. */
+.apx-sticky-sidebar { align-self: start; position: sticky; top: 16px; min-width: 0; }
+.clinical-booking-summary { background: #fff; border: 1px solid #dce4e9; border-radius: 8px; padding: 20px; font-variant-numeric: tabular-nums; }
+.clinical-booking-summary__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #e5eaee; }
+.clinical-booking-summary__eyebrow { display: block; color: #526a74; font-size: 10px; font-weight: 700; letter-spacing: .1em; margin-bottom: 5px; }
+.clinical-booking-summary h3 { color: #172b36; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.clinical-booking-summary__indicator { width: 8px; height: 8px; border-radius: 50%; background: #18596a; flex: none; }
+.clinical-booking-summary dl { padding: 8px 0; }
+.clinical-booking-summary__row { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 8px 0; font-size: 13px; line-height: 1.4; }
+.clinical-booking-summary dt { color: #647681; }
+.clinical-booking-summary dd { margin: 0; text-align: right; color: #243844; font-weight: 600; overflow-wrap: anywhere; }
+.clinical-booking-summary__total { display: flex; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid #e5eaee; color: #243844; font-size: 14px; }
+.clinical-booking-summary__total strong { font-size: 16px; }
+.clinical-booking-summary p { margin: 14px 0 0; color: #667984; font-size: 12px; line-height: 1.5; }
+@media (max-width: 900px) { .apx-sticky-sidebar { position: static; } .clinical-booking-summary { padding: 16px; } }

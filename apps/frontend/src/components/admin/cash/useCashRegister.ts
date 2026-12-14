@@ -45,6 +45,7 @@ export function useCashRegister() {
 
   const fetchTodayCash = useCallback(async () => {
     setIsLoading(true);
+    setErrorMessage(null);
     try {
       const res = await fetch('/api/cash/today', {
         headers: getAuthHeaders(),
@@ -77,14 +78,14 @@ export function useCashRegister() {
           setMovements([]);
         }
       } else {
-        // Si no hay respuesta 200 (o sin sesión backend), inicializar con fallback amigable
         setRegister(null);
         setMovements([]);
+        setErrorMessage('No se pudo consultar la caja. Verifica la conexión y vuelve a intentarlo.');
       }
     } catch {
-      // Fallback a null para permitir abrir caja
       setRegister(null);
       setMovements([]);
+      setErrorMessage('No se pudo consultar la caja. Verifica la conexión y vuelve a intentarlo.');
     } finally {
       setIsLoading(false);
     }
@@ -153,20 +154,9 @@ export function useCashRegister() {
           ]);
           return true;
         }
-      } catch {
-        // En caso de error de red en modo local
-      }
-
-      // Fallback local garantizado
-      const mov: CashMovement = {
-        id: `mov-${Date.now()}`,
-        type,
-        amount,
-        description: description.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      setMovements((prev) => [mov, ...prev]);
-      return true;
+      } catch { /* Se informa el fallo sin simular el movimiento. */ }
+      setErrorMessage('No se pudo guardar el movimiento. No se ha registrado en caja.');
+      return false;
     },
     [register],
   );
@@ -177,16 +167,18 @@ export function useCashRegister() {
       const difference = Number((countedCash - totals.expectedBalance).toFixed(2));
 
       try {
-        await fetch(`/api/cash/${register.id}/close`, {
+        const response = await fetch(`/api/cash/${register.id}/close`, {
           method: 'POST',
           headers: getAuthHeaders(),
           body: JSON.stringify({
             closingAmount: countedCash,
-            notes: `Cierre de turno. Diferencia: S/ ${difference}`,
+            notes: `Cierre de turno. Diferencia: ${difference}`,
           }),
         });
+        if (!response.ok) throw new Error('close failed');
       } catch {
-        // Continuar con actualización visual
+        setErrorMessage('No se pudo cerrar la caja. El turno permanece sin confirmar.');
+        return false;
       }
 
       setRegister({
@@ -228,21 +220,8 @@ export function useCashRegister() {
           setSearchTerm('');
           return;
         }
-      } catch {
-        // Continuar con fallback
-      }
-
-      setRegister({
-        id: `reg-${Date.now()}`,
-        name: `Turno ${today}`,
-        status: 'open',
-        openingAmount,
-        sessionDate: today,
-        openedByName: 'Director de Sede',
-      });
-      setMovements([]);
-      setFilter('all');
-      setSearchTerm('');
+      } catch { /* Se informa el fallo sin simular la apertura. */ }
+      setErrorMessage('No se pudo abrir la caja. Verifica la conexión y vuelve a intentarlo.');
     },
     [],
   );

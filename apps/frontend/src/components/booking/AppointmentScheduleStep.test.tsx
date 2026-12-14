@@ -105,10 +105,10 @@ describe('AppointmentScheduleStep (Step 4)', () => {
     renderStep();
 
     expect(
-      screen.getByRole('heading', { name: /4\. Elige el día y horario de tu cita/i }),
+      screen.getByRole('heading', { name: /2\. Elige fecha y hora/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Selecciona una fecha disponible y luego el horario que mejor se adapte a ti/i),
+      screen.getByText(/Selecciona una fecha y un horario disponible/i),
     ).toBeInTheDocument();
 
     expect(screen.getByText('Especialidad')).toBeInTheDocument();

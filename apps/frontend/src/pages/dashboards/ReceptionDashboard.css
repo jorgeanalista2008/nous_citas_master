@@ -171,12 +171,12 @@
 }
 
 .rd-stat-card.tone-amber {
-  background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+  background: #ffffff;
   border-color: #fde68a;
 }
 
 .rd-stat-card.tone-green {
-  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+  background: #ffffff;
   border-color: #bbf7d0;
 }
 
@@ -1044,3 +1044,14 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
+
+/* Compact agenda for daily reception work. */
+.rd-shell { font-variant-numeric: tabular-nums; }
+.rd-shell :is(.rd-workspace, .rd-stat-card, .rd-search-box, .rd-view-switch, .rd-filter-pill, .rd-action-btn, .rd-btn-pay-inline) { border-radius: 8px; box-shadow: none; }
+.rd-workspace { border: 1px solid #dce4e9; background: #fff; }
+.rd-table th { padding-top: 10px; padding-bottom: 10px; background: #f8fafc; color: #536773; }
+.rd-table td { padding-top: 11px; padding-bottom: 11px; border-bottom: 1px solid #edf1f3; }
+.rd-table tbody tr:hover { background: #f8fafc; }
+.rd-cell-time { font-variant-numeric: tabular-nums; }
+.rd-filter-pill.active, .rd-switch-btn.active { color: #18596a; background: #edf5f6; border-color: #b8d1d6; }
+.rd-shell :is(button, input, select):focus-visible { outline: 2px solid #18596a; outline-offset: 2px; }

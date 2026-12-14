@@ -10,7 +10,6 @@ import {
   PatientHistoryTab,
   RescheduleModal,
   CancelAppointmentModal,
-  QuickBookingModal,
   PatientProfileModal,
 } from '../../components/patient';
 
@@ -38,20 +37,17 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
     showToast,
     rescheduleAppointment,
     cancelAppointment,
-    bookNewAppointment,
   } = usePatientDashboard(patientName);
 
   const [activeTab, setActiveTab] = useState<PatientHistoryTab>('appointments');
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
-  const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const historyRef = useRef<HTMLDivElement>(null);
 
   const handleOpenBooking = () => {
     onBookAppointment?.();
-    setIsBookingOpen(true);
   };
 
   const handleJumpToPrescriptions = () => {
@@ -131,13 +127,6 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
         <CancelAppointmentModal
           onClose={() => setIsCancelOpen(false)}
           onConfirm={cancelAppointment}
-        />
-      )}
-
-      {isBookingOpen && (
-        <QuickBookingModal
-          onClose={() => setIsBookingOpen(false)}
-          onBooked={bookNewAppointment}
         />
       )}
 

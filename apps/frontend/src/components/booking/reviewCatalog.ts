@@ -185,8 +185,8 @@ function buildReasonBlock(patient: ReviewPatientInput): ReviewBlockModel | null 
 
 /** Payment breakdown of the review screen. The total is the service price. */
 export function buildPaymentSummary(service: ServiceCardModel | null): PaymentSummaryModel {
-  const normCurrency = service?.currency === 'USD' ? 'USD' : 'PEN';
-  const symbol = normCurrency === 'USD' ? '$' : 'S/';
+  const normCurrency = service?.currency || 'PEN';
+  const symbol = normCurrency === 'USD' ? '$' : normCurrency === 'PEN' ? 'S/' : normCurrency;
   return {
     serviceName: service?.name ?? 'Servicio por definir',
     priceLabel: service ? formatPriceLabel(service.price, normCurrency) : '—',

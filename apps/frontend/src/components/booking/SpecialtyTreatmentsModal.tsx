@@ -82,7 +82,7 @@ export const SpecialtyTreatmentsModal: React.FC<SpecialtyTreatmentsModalProps> =
                 <div className="apx-treatment__top">
                   <span className="apx-treatment__name">{treatment.name}</span>
                   <span className="apx-treatment__price">
-                    S/ {treatment.price.toFixed(2)}
+                    {treatment.currency} {treatment.price.toFixed(2)}
                   </span>
                 </div>
                 {treatment.description && (
@@ -91,7 +91,7 @@ export const SpecialtyTreatmentsModal: React.FC<SpecialtyTreatmentsModalProps> =
                 <span className="apx-treatment__meta">
                   <IconClock size={13} />
                   {treatment.durationMinutes} min
-                  {treatment.requiresDeposit && ` · Depósito S/ ${treatment.depositAmount.toFixed(2)}`}
+                  {treatment.requiresDeposit && ` · Depósito ${treatment.currency} ${treatment.depositAmount.toFixed(2)}`}
                 </span>
               </article>
             ))}

@@ -54,9 +54,15 @@ export interface PublicClinicBrandingResponse {
   name: string;
   slug: string;
   isActive: boolean;
+  currency: string;
+  localCurrency: string;
+  exchangeRate: number | null;
+  exchangeRateUpdatedAt: string | null;
   phone?: string;
   email?: string;
   address?: string;
+  latitude?: number;
+  longitude?: number;
   city: string;
   logoUrl?: string;
   specialtyPreset: string;
@@ -588,13 +594,14 @@ export class AdminService {
       name: string;
       slug: string;
       is_active: boolean;
+      currency: string | null;
       phone: string | null;
       email: string | null;
       address: string | null;
       logo_url: string | null;
       settings: Record<string, unknown> | null;
     }>(
-      'SELECT id, name, slug, is_active, phone, email, address, logo_url, settings FROM clinics WHERE slug = $1 AND deleted_at IS NULL',
+      'SELECT id, name, slug, is_active, currency, phone, email, address, logo_url, settings FROM clinics WHERE slug = $1 AND deleted_at IS NULL',
       [formattedSlug],
     );
 
@@ -610,9 +617,15 @@ export class AdminService {
       name: c.name,
       slug: c.slug,
       isActive: c.is_active,
+      currency: c.currency || 'PEN',
+      localCurrency: typeof s.localCurrency === 'string' ? s.localCurrency : (c.currency || 'PEN'),
+      exchangeRate: typeof s.exchangeRate === 'number' ? s.exchangeRate : null,
+      exchangeRateUpdatedAt: typeof s.exchangeRateUpdatedAt === 'string' ? s.exchangeRateUpdatedAt : null,
       phone: c.phone ?? undefined,
       email: c.email ?? undefined,
       address: c.address ?? undefined,
+      latitude: typeof s.latitude === 'number' ? s.latitude : undefined,
+      longitude: typeof s.longitude === 'number' ? s.longitude : undefined,
       city: (s.city as string) || 'Lima, Perú',
       logoUrl: c.logo_url ?? undefined,
       specialtyPreset: (s.specialtyPreset as string) || 'general',

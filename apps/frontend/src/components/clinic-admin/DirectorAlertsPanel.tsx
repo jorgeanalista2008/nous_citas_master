@@ -30,6 +30,7 @@ export const DirectorAlertsPanel: React.FC<DirectorAlertsPanelProps> = ({
         </div>
 
         <div className="cad-alerts-list">
+          {alerts.length === 0 && <p>No hay alertas verificadas para mostrar.</p>}
           {alerts.map((alert) => (
             <div key={alert.id} className={`cad-alert-row severity-${alert.severity}`}>
               <div className="cad-alert-text">

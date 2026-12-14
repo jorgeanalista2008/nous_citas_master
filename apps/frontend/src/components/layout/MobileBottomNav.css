@@ -10,7 +10,7 @@
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid rgba(226, 232, 240, 0.9);
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 12px));
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+  box-shadow: none;
 }
 
 :root.dark .mobile-bottom-nav,
@@ -74,7 +74,7 @@
 }
 
 .mobile-nav-item.active {
-  color: var(--primary, #0ea5e9);
+  color: #18596a;
 }
 
 .mobile-nav-item.active .mobile-nav-icon {
@@ -92,11 +92,11 @@
 .mobile-nav-center-btn {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  border-radius: 8px;
+  background: #18596a;
   color: #ffffff;
   border: 3px solid #ffffff;
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.45);
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,13 +114,13 @@
 }
 
 .mobile-nav-center-btn.scanner-highlight {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
+  background: #18596a;
+  box-shadow: none;
 }
 
 .mobile-nav-center-btn.voice-highlight {
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.45);
+  background: #18596a;
+  box-shadow: none;
 }
 
 .mobile-nav-center-btn:active {
@@ -130,7 +130,7 @@
 .mobile-nav-center-label {
   font-size: 0.65rem;
   font-weight: 800;
-  color: #0ea5e9;
+  color: #18596a;
   margin-top: 2px;
 }
 

@@ -12,6 +12,8 @@ export interface SpecialtyGridProps {
   /** Current search term, used by the empty state message. */
   query?: string;
   onClearSearch?: () => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
 const NAVIGATION_KEYS = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'];
@@ -30,6 +32,8 @@ export const SpecialtyGrid: React.FC<SpecialtyGridProps> = ({
   onViewTreatments,
   query = '',
   onClearSearch,
+  isLoading = false,
+  error = null,
 }) => {
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!NAVIGATION_KEYS.includes(event.key)) return;
@@ -59,18 +63,21 @@ export const SpecialtyGrid: React.FC<SpecialtyGridProps> = ({
     }
   }, []);
 
+  if (isLoading || error) {
+    return <p className="apx-empty" role={error ? 'alert' : 'status'}>{error || 'Cargando especialidades...'}</p>;
+  }
+
   if (!cards || cards.length === 0) {
     return (
       <div className="apx-empty" role="status">
         <span className="apx-empty__icon">
           <IconSearch size={22} className="apx-icon" />
         </span>
-        <h3 className="apx-empty__title">Sin resultados</h3>
+        <h3 className="apx-empty__title">{query ? 'Sin resultados' : 'Sin especialidades disponibles'}</h3>
         <p className="apx-empty__text">
-          No encontramos especialidades para “{query}”. Prueba con otra palabra o revisa el listado
-          completo.
+          {query ? `No encontramos especialidades para “${query}”. Prueba con otra búsqueda.` : 'Consulta con el centro de atención.'}
         </p>
-        {onClearSearch && (
+        {query && onClearSearch && (
           <button type="button" className="apx-empty__action" onClick={onClearSearch}>
             Ver todas las especialidades
           </button>

@@ -51,14 +51,14 @@ export function useReceptionDashboard() {
           const mapped: ReceptionAppointment[] = data.map((a) => {
             const price = Number(a.servicePrice || a.price || 80);
             let status: ReceptionStatus = 'pending_arrival';
-            if (a.status === 'confirmed' || a.status === 'checked_in') status = 'waiting';
+            if (a.status === 'checked_in') status = 'waiting';
             else if (a.status === 'in_progress') status = 'in_consultation';
             else if (a.status === 'completed') status = 'completed';
             else if (a.status === 'cancelled') status = 'cancelled';
 
             return {
               id: a.id,
-              time: a.startTime ? a.startTime.slice(0, 5) : '09:00 AM',
+              time: a.startTime ? a.startTime.slice(0, 5) : '—',
               patientName: a.patientName || `${a.patientFirstName || ''} ${a.patientLastName || ''}`.trim() || 'Paciente',
               dni: a.patientDni || a.patientNationalId || '—',
               phone: a.patientPhone || '',
@@ -69,7 +69,7 @@ export function useReceptionDashboard() {
               status,
               paid: Boolean(a.paymentStatus === 'paid' || a.isPaid),
               paymentMethod: (a.paymentMethod || 'Efectivo') as PaymentMethod,
-              room: a.roomNumber ? `Box ${a.roomNumber}` : 'Box 101',
+              room: a.roomNumber ? `Box ${a.roomNumber}` : undefined,
             };
           });
           setAppointments(mapped);

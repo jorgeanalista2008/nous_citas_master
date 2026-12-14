@@ -36,6 +36,8 @@ interface AppointmentDbRow {
   professional_last_name: string;
   service_id: string;
   service_name: string;
+  quoted_service_price?: string | number | null;
+  quoted_service_currency?: string | null;
   appointment_date: string;
   start_time: string;
   end_time: string;
@@ -970,7 +972,7 @@ export class AppointmentsService {
   // Mapper
   // -------------------------------------------------------------------------
 
-  private mapRow(row: AppointmentDbRow): Appointment {
+  private mapRow(row: AppointmentDbRow): Appointment & { quotedServicePrice?: number; quotedServiceCurrency?: string } {
     return {
       id: row.id,
       clinicId: row.clinic_id,
@@ -980,6 +982,8 @@ export class AppointmentsService {
       professionalName: `${row.professional_first_name} ${row.professional_last_name}`,
       serviceId: row.service_id,
       serviceName: row.service_name,
+      quotedServicePrice: row.quoted_service_price == null ? undefined : Number(row.quoted_service_price),
+      quotedServiceCurrency: row.quoted_service_currency ?? undefined,
       appointmentDate: formatIsoDate(row.appointment_date),
       startTime: row.start_time
         ? (typeof row.start_time === 'string' ? row.start_time.substring(0, 5) : String(row.start_time).substring(0, 5))

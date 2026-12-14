@@ -40,6 +40,8 @@ export function CashRegisterPage({
     addMovement,
     closeRegister,
     openNewShift,
+    errorMessage,
+    isLoading,
   } = useCashRegister();
 
   const [activePanel, setActivePanel] = useState<'none' | 'movement' | 'close'>('none');
@@ -74,6 +76,9 @@ export function CashRegisterPage({
 
   return (
     <div className="cash-shell">
+      <p role="note">La moneda de los movimientos de caja aún no se registra por operación. Los importes mostrados en esta pantalla requieren revisión antes de usarse para contabilidad.</p>
+      {errorMessage && <p role="alert">{errorMessage}</p>}
+      {isLoading && <p role="status">Consultando caja...</p>}
       {/* Header limpio */}
       <header className="cash-header">
         <div>
@@ -123,7 +128,7 @@ export function CashRegisterPage({
             id="btn-open-cash"
             type="button"
             className="cash-btn primary"
-            onClick={() => openNewShift(200)}
+            onClick={() => openNewShift(0)}
           >
             <IconPlus className="w-4 h-4" />
             <span>Abrir caja de turno</span>
@@ -138,7 +143,7 @@ export function CashRegisterPage({
                 <span>Monto Inicial</span>
                 <span className="cash-kpi-icon emerald"><IconCash className="w-4 h-4" /></span>
               </div>
-              <strong className="cash-kpi-val">S/ {register.openingAmount.toFixed(2)}</strong>
+              <strong className="cash-kpi-val">{register.openingAmount.toFixed(2)}</strong>
               <small>Fondo de apertura</small>
             </article>
 
@@ -147,7 +152,7 @@ export function CashRegisterPage({
                 <span>Total Ingresos</span>
                 <span className="cash-kpi-icon sky"><IconChart className="w-4 h-4" /></span>
               </div>
-              <strong className="cash-kpi-val tone-income">+ S/ {totals.totalIncome.toFixed(2)}</strong>
+              <strong className="cash-kpi-val tone-income">+ {totals.totalIncome.toFixed(2)}</strong>
               <small>Cobros y ventas en efectivo</small>
             </article>
 
@@ -156,7 +161,7 @@ export function CashRegisterPage({
                 <span>Total Egresos</span>
                 <span className="cash-kpi-icon amber"><IconAlert className="w-4 h-4" /></span>
               </div>
-              <strong className="cash-kpi-val tone-expense">- S/ {totals.totalExpense.toFixed(2)}</strong>
+              <strong className="cash-kpi-val tone-expense">- {totals.totalExpense.toFixed(2)}</strong>
               <small>Compras, gastos y devoluciones</small>
             </article>
 
@@ -165,7 +170,7 @@ export function CashRegisterPage({
                 <span>Balance Esperado</span>
                 <span className="cash-kpi-icon violet"><IconCash className="w-4 h-4" /></span>
               </div>
-              <strong className="cash-kpi-val">S/ {totals.expectedBalance.toFixed(2)}</strong>
+              <strong className="cash-kpi-val">{totals.expectedBalance.toFixed(2)}</strong>
               <small>Efectivo esperado en gaveta</small>
             </article>
           </section>
@@ -178,20 +183,20 @@ export function CashRegisterPage({
                 <div>
                   <strong>
                     {register.difference === 0
-                      ? 'Arqueo cuadrado exacto (S/ 0.00 de diferencia)'
+                      ? 'Arqueo cuadrado exacto (0.00 de diferencia)'
                       : register.difference > 0
-                        ? `Arqueo cerrado con sobrante de S/ ${register.difference.toFixed(2)}`
-                        : `Arqueo cerrado con faltante de S/ ${Math.abs(register.difference).toFixed(2)}`}
+                        ? `Arqueo cerrado con sobrante de ${register.difference.toFixed(2)}`
+                        : `Arqueo cerrado con faltante de ${Math.abs(register.difference).toFixed(2)}`}
                   </strong>
                   <span>
-                    Contado físicamente: S/ {(register.closingAmount ?? 0).toFixed(2)} · Esperado: S/ {totals.expectedBalance.toFixed(2)}
+                    Contado físicamente: {(register.closingAmount ?? 0).toFixed(2)} · Esperado: {totals.expectedBalance.toFixed(2)}
                   </span>
                 </div>
               </div>
               <button
                 type="button"
                 className="cash-btn primary"
-                onClick={() => openNewShift(200)}
+                onClick={() => openNewShift(0)}
               >
                 Abrir nuevo turno
               </button>
@@ -244,7 +249,7 @@ export function CashRegisterPage({
                   type="number"
                   min="0.01"
                   step="0.01"
-                  placeholder="Monto (S/)"
+                  placeholder="Monto"
                   className="cash-input"
                   value={movAmount}
                   onChange={(e) => setMovAmount(e.target.value)}
@@ -274,7 +279,7 @@ export function CashRegisterPage({
             <section className="cash-form-card close-panel" aria-label="Arqueo de cierre">
               <h3>Arqueo de cierre de turno</h3>
               <p className="cash-helper">
-                Efectivo esperado según sistema: <strong>S/ {totals.expectedBalance.toFixed(2)}</strong>
+                Efectivo esperado según sistema: <strong>{totals.expectedBalance.toFixed(2)}</strong>
               </p>
 
               <input
@@ -282,7 +287,7 @@ export function CashRegisterPage({
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="Efectivo contado físicamente en gaveta (S/)"
+                placeholder="Efectivo contado físicamente en gaveta"
                 className="cash-input"
                 value={closingAmount}
                 onChange={(e) => setClosingAmount(e.target.value)}
@@ -291,10 +296,10 @@ export function CashRegisterPage({
               {liveClosingDiff !== null && (
                 <div className={`cash-live-diff ${liveClosingDiff === 0 ? 'exact' : liveClosingDiff > 0 ? 'surplus' : 'deficit'}`}>
                   {liveClosingDiff === 0
-                    ? '✓ Cuadra exacto (diferencia S/ 0.00)'
+                    ? '✓ Cuadra exacto (diferencia 0.00)'
                     : liveClosingDiff > 0
-                      ? `↑ Sobrante detectado: + S/ ${liveClosingDiff.toFixed(2)}`
-                      : `↓ Faltante detectado: - S/ ${Math.abs(liveClosingDiff).toFixed(2)}`}
+                      ? `↑ Sobrante detectado: + ${liveClosingDiff.toFixed(2)}`
+                      : `↓ Faltante detectado: - ${Math.abs(liveClosingDiff).toFixed(2)}`}
                 </div>
               )}
 
@@ -369,7 +374,7 @@ export function CashRegisterPage({
                           </td>
                           <td className="cash-cell-desc">{m.description}</td>
                           <td className={income ? 'cash-amt income' : 'cash-amt expense'}>
-                            {income ? '+' : '-'} S/ {m.amount.toFixed(2)}
+                            {income ? '+' : '-'} {m.amount.toFixed(2)}
                           </td>
                           <td>
                             <span className="cash-time-chip">

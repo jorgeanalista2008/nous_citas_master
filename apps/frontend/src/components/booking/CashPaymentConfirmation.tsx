@@ -13,7 +13,7 @@ export const CashPaymentConfirmation: React.FC<CashPaymentConfirmationProps> = (
   location = 'Sede San Isidro',
   locationAddress = 'Av. Emilio Cavenecia 225, San Isidro, Lima',
 }) => {
-  const formattedPrice = `${currency === 'USD' ? '$' : 'S/'} ${price.toFixed(2)}`;
+  const formattedPrice = `${currency === 'USD' ? '$' : currency === 'PEN' ? 'S/' : currency} ${price.toFixed(2)}`;
 
   return (
     <div className="apx-clinic-confirm" aria-label="Confirmación de pago en clínica">
@@ -55,7 +55,7 @@ export const CashPaymentConfirmation: React.FC<CashPaymentConfirmationProps> = (
           <div className="apx-clinic-breakdown__item">
             <span className="apx-clinic-breakdown__label">Pagado ahora online</span>
             <span className="apx-clinic-breakdown__value apx-clinic-breakdown__value--zero">
-              {currency === 'USD' ? '$' : 'S/'} 0.00
+              {currency === 'USD' ? '$' : currency === 'PEN' ? 'S/' : currency} 0.00
             </span>
           </div>
           <div className="apx-clinic-breakdown__item apx-clinic-breakdown__item--highlight">

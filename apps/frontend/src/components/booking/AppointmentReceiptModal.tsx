@@ -10,6 +10,7 @@ export interface AppointmentReceiptModalProps {
   specialtyName?: string;
   serviceName?: string;
   servicePrice?: number;
+  serviceCurrency?: string;
   serviceDuration?: number;
   doctorName?: string;
   doctorLicense?: string;
@@ -109,6 +110,7 @@ export const AppointmentReceiptModal: React.FC<AppointmentReceiptModalProps> = (
   specialtyName = 'Traumatología y Ortopedia',
   serviceName = 'Consulta Médica Traumatológica',
   servicePrice = 150.0,
+  serviceCurrency = 'PEN',
   serviceDuration = 30,
   doctorName = 'Dr. Carlos Mendoza Ruiz',
   doctorLicense = 'CMP-48291 • RNE-24190',
@@ -150,9 +152,7 @@ export const AppointmentReceiptModal: React.FC<AppointmentReceiptModalProps> = (
   };
 
   const isPaidOnline = paymentMethod === 'TARJETA';
-  const priceNumber = Number(servicePrice) || 150.0;
-  const subtotalNumber = priceNumber / 1.18;
-  const igvNumber = priceNumber - subtotalNumber;
+  const priceNumber = Number(servicePrice);
 
   const todayStr = new Date().toLocaleDateString('es-PE', {
     day: '2-digit',
@@ -354,24 +354,16 @@ export const AppointmentReceiptModal: React.FC<AppointmentReceiptModalProps> = (
                     <td style={{ textAlign: 'center' }}>1</td>
                     <td style={{ textAlign: 'center' }}>{serviceDuration} min</td>
                     <td style={{ textAlign: 'right', fontWeight: 700 }}>
-                      S/ {priceNumber.toFixed(2)}
+                      {serviceCurrency} {priceNumber.toFixed(2)}
                     </td>
                   </tr>
                 </tbody>
               </table>
 
               <div className="apx-receipt-totals">
-                <div className="apx-receipt-totals-line">
-                  <span>Operación Gravada:</span>
-                  <span>S/ {subtotalNumber.toFixed(2)}</span>
-                </div>
-                <div className="apx-receipt-totals-line">
-                  <span>I.G.V. (18%):</span>
-                  <span>S/ {igvNumber.toFixed(2)}</span>
-                </div>
                 <div className="apx-receipt-totals-line apx-receipt-totals-line--highlight">
                   <span>TOTAL:</span>
-                  <span>S/ {priceNumber.toFixed(2)} PEN</span>
+                  <span>{serviceCurrency} {priceNumber.toFixed(2)}</span>
                 </div>
                 <div
                   style={{
